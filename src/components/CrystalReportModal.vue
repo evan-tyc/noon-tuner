@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import gsap from 'gsap'
+import { Draggable, gsap } from '../utils/gsapSetup.js'
 
 const props = defineProps({
   meal: {
@@ -17,32 +17,180 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['close', 'retry'])
+const emit = defineEmits(['close', 'retry', 'burst'])
 
+const modalRootRef = ref(null)
+const peekRef = ref(null)
 const ticketRef = ref(null)
-let entranceTween = null
+const stampRectRef = ref(null)
+const stampCheckRef = ref(null)
+
+// 'peek'：半截紙頭待機；'revealed'：完整小票展開
+const stage = ref('peek')
+
+let peekCtx = null
+let ticketCtx = null
+let isFlingingOut = false
 
 const googleMapsUrl = computed(() => {
   if (!props.meal?.mapQuery) return 'https://www.google.com/maps'
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.meal.mapQuery)}`
 })
 
-function playTicketSlideIn() {
+function cleanupPeek() {
+  if (peekCtx) {
+    peekCtx.revert()
+    peekCtx = null
+  }
+}
+
+function cleanupTicket() {
+  if (ticketCtx) {
+    ticketCtx.revert()
+    ticketCtx = null
+  }
+}
+
+async function setupPeekInteraction() {
+  cleanupTicket()
+  cleanupPeek()
+  await nextTick()
+  if (!peekRef.value) return
+
+  peekCtx = gsap.context(() => {
+    gsap.fromTo(
+      peekRef.value,
+      { y: -32, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.3, ease: 'power2.out' }
+    )
+
+    Draggable.create(peekRef.value, {
+      type: 'y',
+      bounds: { minY: 0, maxY: 96 },
+      edgeResistance: 0.75,
+      allowNativeTouchScrolling: false,
+      onDrag() {
+        if (this.y >= 42) {
+          this.endDrag()
+          revealTicket()
+        }
+      },
+      onDragEnd() {
+        if (stage.value === 'peek') {
+          if (this.y >= 42) {
+            revealTicket()
+          } else {
+            gsap.to(peekRef.value, { y: 0, duration: 0.28, ease: 'elastic.out(1, 0.6)' })
+          }
+        }
+      },
+    })
+  }, modalRootRef.value)
+}
+
+async function setupRevealedTicket() {
+  cleanupPeek()
+  cleanupTicket()
+  isFlingingOut = false
+  await nextTick()
   if (!ticketRef.value) return
-  gsap.killTweensOf(ticketRef.value)
-  entranceTween = gsap.fromTo(
-    ticketRef.value,
-    { y: -36, opacity: 0, scale: 0.96 },
-    { y: 0, opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.45)' }
-  )
+
+  emit('burst')
+
+  ticketCtx = gsap.context(() => {
+    gsap.fromTo(
+      ticketRef.value,
+      { y: -48, x: 0, rotation: 0, opacity: 0, scale: 0.94 },
+      { y: 0, x: 0, rotation: 0, opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.45)' }
+    )
+
+    const stampTargets = [stampRectRef.value, stampCheckRef.value].filter(Boolean)
+    if (stampTargets.length > 0) {
+      gsap.fromTo(
+        stampTargets,
+        { drawSVG: '0%' },
+        { drawSVG: '100%', duration: 0.48, stagger: 0.12, delay: 0.16, ease: 'power2.out' }
+      )
+    }
+
+    Draggable.create(ticketRef.value, {
+      type: 'x',
+      inertia: true,
+      dragClickables: false,
+      edgeResistance: 0.7,
+      onDrag() {
+        gsap.set(ticketRef.value, { rotation: this.x * 0.04 })
+      },
+      onThrowUpdate() {
+        gsap.set(ticketRef.value, { rotation: this.x * 0.04 })
+      },
+      onDragEnd() {
+        if (!this.isThrowing && Math.abs(this.x) <= 105) {
+          gsap.to(ticketRef.value, {
+            x: 0,
+            rotation: 0,
+            duration: 0.4,
+            ease: 'elastic.out(1, 0.55)',
+          })
+        }
+      },
+      onThrowComplete() {
+        if (isFlingingOut) return
+        if (Math.abs(this.x) > 105) {
+          isFlingingOut = true
+          const dir = this.x >= 0 ? 1 : -1
+          gsap.to(ticketRef.value, {
+            x: dir * 420,
+            rotation: dir * 18,
+            opacity: 0,
+            duration: 0.24,
+            ease: 'power2.in',
+            onComplete: () => {
+              emit('retry')
+            },
+          })
+        } else {
+          gsap.to(ticketRef.value, {
+            x: 0,
+            rotation: 0,
+            duration: 0.4,
+            ease: 'elastic.out(1, 0.55)',
+          })
+        }
+      },
+    })
+  }, modalRootRef.value)
+}
+
+function revealTicket() {
+  if (stage.value === 'revealed') return
+  stage.value = 'revealed'
+  setupRevealedTicket()
+}
+
+function onPeekKeyDown(event) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    revealTicket()
+  }
 }
 
 watch(
   () => props.meal?.id,
-  async (newId) => {
-    if (newId) {
-      await nextTick()
-      playTicketSlideIn()
+  (newId, oldId) => {
+    if (!newId) {
+      cleanupPeek()
+      cleanupTicket()
+      stage.value = 'peek'
+      return
+    }
+    if (!oldId) {
+      stage.value = 'peek'
+      setupPeekInteraction()
+    } else if (stage.value === 'revealed') {
+      setupRevealedTicket()
+    } else {
+      setupPeekInteraction()
     }
   },
   { immediate: true }
@@ -60,26 +208,60 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown)
-  if (entranceTween) {
-    entranceTween.kill()
-    entranceTween = null
-  }
-  if (ticketRef.value) {
-    gsap.killTweensOf(ticketRef.value)
-  }
+  cleanupPeek()
+  cleanupTicket()
 })
 </script>
 
 <template>
   <div
     v-if="meal"
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+    ref="modalRootRef"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs overflow-hidden"
     role="dialog"
     aria-modal="true"
     aria-label="今日午餐出單小票"
     @click.self="emit('close')"
   >
-    <div ref="ticketRef" class="relative w-full max-w-sm">
+    <!-- 第一段：出紙口半截小票待機（輕拉 42px 或直接點一下立即出票） -->
+    <div v-if="stage === 'peek'" class="relative flex w-full max-w-sm flex-col items-center">
+      <!-- 出紙口金屬槽 -->
+      <div
+        class="relative z-20 h-5 w-64 rounded-full border-2 border-[var(--border-hardware)] bg-[var(--surface-track-slot)] shadow-lg"
+      ></div>
+
+      <div
+        ref="peekRef"
+        role="button"
+        tabindex="0"
+        class="-mt-2 w-72 cursor-grab active:cursor-grabbing touch-none select-none focus:outline-none"
+        @click="revealTicket"
+        @keydown="onPeekKeyDown"
+      >
+        <div class="bg-[var(--surface-receipt)] px-5 pb-4 pt-6 text-center text-[var(--ink-primary)] shadow-2xl border-x border-[var(--border-subtle)]">
+          <p class="font-mono-tech text-xs font-bold tracking-widest text-[var(--wood-mid)]">
+            ORDER TICKET READY
+          </p>
+          <p class="font-display mt-1.5 text-lg font-black text-[var(--ink-primary)]">
+            午餐小票已就緒
+          </p>
+          <div class="my-3 border-t-2 border-dashed border-[var(--border-receipt)]"></div>
+          <p
+            class="inline-block rounded-full border border-[var(--accent-primary)] bg-[var(--surface-ticket-highlight)] px-3 py-1 text-xs font-bold text-[var(--accent-primary)]"
+          >
+            往下輕拉或點一下立即出票
+          </p>
+        </div>
+        <div class="receipt-serrated-bottom"></div>
+      </div>
+    </div>
+
+    <!-- 第二段：完整出票小票（含 DrawSVG 蓋章與左右甩飛換菜） -->
+    <div
+      v-else
+      ref="ticketRef"
+      class="relative w-full max-w-sm cursor-grab active:cursor-grabbing touch-pan-y select-none"
+    >
       <!-- 燕尾夾造型 -->
       <div
         class="mx-auto -mb-1.5 flex h-6 w-12 items-center justify-center rounded-t-md border-2 border-[var(--border-hardware)] bg-[var(--border-hardware)]"
@@ -89,10 +271,8 @@ onUnmounted(() => {
 
       <div class="receipt-serrated-top"></div>
 
-      <article
-        class="bg-[var(--surface-receipt)] px-5 py-4 text-[var(--ink-primary)] shadow-2xl"
-      >
-        <!-- 抬頭與準時放飯印章 -->
+      <article class="bg-[var(--surface-receipt)] px-5 py-4 text-[var(--ink-primary)] shadow-2xl">
+        <!-- 抬頭與 DrawSVG 手繪蓋章 -->
         <div
           class="flex items-start justify-between border-b-2 border-dashed border-[var(--border-receipt)] pb-3"
         >
@@ -105,11 +285,37 @@ onUnmounted(() => {
             </h2>
           </div>
 
-          <span
-            class="-rotate-6 rounded border-2 border-[var(--accent-primary)] px-2 py-0.5 text-xs font-black text-[var(--accent-primary)]"
-          >
-            準時放飯
-          </span>
+          <div class="relative -rotate-6 px-2.5 py-1">
+            <svg
+              viewBox="0 0 88 32"
+              class="pointer-events-none absolute inset-0 h-full w-full"
+              aria-hidden="true"
+            >
+              <rect
+                ref="stampRectRef"
+                x="2"
+                y="2"
+                width="84"
+                height="28"
+                rx="4"
+                fill="none"
+                stroke="var(--accent-primary)"
+                stroke-width="2.2"
+              />
+              <path
+                ref="stampCheckRef"
+                d="M 10,16 L 15,21 L 23,11"
+                fill="none"
+                stroke="var(--accent-primary)"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="relative pl-5 text-xs font-black text-[var(--accent-primary)]">
+              準時放飯
+            </span>
+          </div>
         </div>
 
         <!-- 餐點名稱高亮區 -->
@@ -124,7 +330,7 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <!-- 本次配方數值 -->
+        <!-- 本次滑軌數值 -->
         <div class="mt-3 grid grid-cols-3 gap-2 text-center">
           <div class="rounded border border-[var(--border-receipt)] bg-[var(--surface-desk)] px-2 py-1">
             <p class="text-xs text-[var(--ink-muted)]">想走多遠</p>
@@ -182,6 +388,10 @@ onUnmounted(() => {
               回去再調一下
             </button>
           </div>
+
+          <p class="mt-0.5 text-center text-xs text-[var(--ink-muted)]">
+            可左右甩飛小票直接換下一道
+          </p>
         </div>
       </article>
 

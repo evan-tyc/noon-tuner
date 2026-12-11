@@ -1,205 +1,157 @@
 <script setup>
-defineProps({
-  moodKey: {
-    type: String,
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { gsap } from '../utils/gsapSetup.js'
+import { readThemeColor } from '../utils/themeTokens.js'
+
+const props = defineProps({
+  lipid: {
+    type: Number,
     required: true,
   },
+})
+
+const svgRef = ref(null)
+const bgRef = ref(null)
+const baseRef = ref(null)
+const rimRef = ref(null)
+const top1Ref = ref(null)
+const top2Ref = ref(null)
+const top3Ref = ref(null)
+
+// 4 階段標準對稱閉合路徑：輕食沙拉碗 -> 經典便當 -> 暖湯拉麵 -> 爆卡厚切漢堡
+const STAGES = {
+  healthy: {
+    bg: 'M 61,64 A 44,44 0 1,0 149,64 A 44,44 0 1,0 61,64 Z',
+    base: 'M 38,68 C 38,104 142,104 142,68 Z',
+    rim: 'M 38,68 A 52,13 0 1,0 142,68 A 52,13 0 1,0 38,68 Z',
+    top1: 'M 60,56 A 14,14 0 1,0 88,56 A 14,14 0 1,0 60,56 Z',
+    top2: 'M 92,54 A 13,13 0 1,0 118,54 A 13,13 0 1,0 92,54 Z',
+    top3: 'M 54,60 Q 72,42 90,60 Q 108,42 126,60 Q 108,68 90,64 Q 72,68 54,60 Z',
+  },
+  bento: {
+    bg: 'M 48,26 L 136,26 Q 148,26 148,38 L 148,94 Q 148,106 136,106 L 48,106 Q 36,106 36,94 L 36,38 Q 36,26 48,26 Z',
+    base: 'M 34,42 Q 34,32 44,32 L 136,32 Q 146,32 146,42 L 146,96 Q 146,106 136,106 L 44,106 Q 34,106 34,96 Z',
+    rim: 'M 42,40 L 84,40 L 84,98 L 42,98 Z',
+    top1: 'M 48,69 A 15,15 0 1,0 78,69 A 15,15 0 1,0 48,69 Z',
+    top2: 'M 96,46 L 134,46 L 134,66 L 96,66 Z',
+    top3: 'M 96,74 L 134,74 L 134,94 L 96,94 Z',
+  },
+  ramen: {
+    bg: 'M 30,58 A 42,42 0 1,0 114,58 A 42,42 0 1,0 30,58 Z',
+    base: 'M 36,64 C 36,108 144,108 144,64 Z',
+    rim: 'M 36,64 A 54,14 0 1,0 144,64 A 54,14 0 1,0 36,64 Z',
+    top1: 'M 96,60 A 12,12 0 1,0 120,60 A 12,12 0 1,0 96,60 Z',
+    top2: 'M 54,54 Q 72,44 88,54 Q 88,68 72,68 Q 54,68 54,54 Z',
+    top3: 'M 112,20 L 156,52 L 152,57 L 108,25 Z',
+  },
+  burger: {
+    bg: 'M 64,66 A 44,44 0 1,0 152,66 A 44,44 0 1,0 64,66 Z',
+    base: 'M 44,88 L 136,88 L 130,104 Q 128,110 90,110 Q 52,110 50,104 Z',
+    rim: 'M 40,72 Q 40,68 46,68 L 134,68 Q 140,68 140,72 L 140,83 Q 140,87 134,87 L 46,87 Q 40,87 40,83 Z',
+    top1: 'M 44,58 C 44,24 136,24 136,58 Z',
+    top2: 'M 62,72 L 84,88 L 104,72 Z',
+    top3: 'M 40,61 Q 56,54 72,61 Q 88,68 104,61 Q 120,54 138,61 L 138,67 Q 120,61 104,67 Q 88,73 72,67 Q 56,61 40,67 Z',
+  },
+}
+
+let ctx = null
+let morphTimeline = null
+
+function buildPalette() {
+  return {
+    fresh: readThemeColor('--accent-fresh', '#5b8a4e'),
+    warm: readThemeColor('--accent-warm', '#f2b705'),
+    primary: readThemeColor('--accent-primary', '#e84e1b'),
+    woodMid: readThemeColor('--wood-mid', '#7a5230'),
+    woodDark: readThemeColor('--wood-dark', '#58381d'),
+    inkLight: readThemeColor('--ink-on-dark', '#faf5ea'),
+    displayDark: readThemeColor('--surface-display', '#181614'),
+    chassis: readThemeColor('--surface-chassis', '#e7e2d8'),
+  }
+}
+
+function scrubToLipid(val) {
+  if (!morphTimeline) return
+  const targetProgress = Math.min(1, Math.max(0, val / 100))
+  gsap.to(morphTimeline, {
+    progress: targetProgress,
+    duration: 0.14,
+    ease: 'power2.out',
+    overwrite: 'auto',
+  })
+}
+
+watch(
+  () => props.lipid,
+  (val) => {
+    scrubToLipid(val)
+  }
+)
+
+onMounted(() => {
+  ctx = gsap.context(() => {
+    const c = buildPalette()
+
+    // 初始化第一階段（輕食碗）色彩
+    gsap.set(bgRef.value, { fill: c.fresh })
+    gsap.set(baseRef.value, { fill: c.inkLight, stroke: c.displayDark })
+    gsap.set(rimRef.value, { fill: c.chassis, stroke: c.displayDark })
+    gsap.set(top1Ref.value, { fill: c.warm, stroke: c.displayDark })
+    gsap.set(top2Ref.value, { fill: c.primary, stroke: c.displayDark })
+    gsap.set(top3Ref.value, { fill: c.fresh, stroke: c.displayDark })
+
+    morphTimeline = gsap.timeline({ paused: true, defaults: { duration: 1, ease: 'none' } })
+
+    // 段落 1：輕食碗 -> 經典台灣便當
+    morphTimeline
+      .to(bgRef.value, { morphSVG: STAGES.bento.bg, fill: c.warm }, 0)
+      .to(baseRef.value, { morphSVG: STAGES.bento.base, fill: c.inkLight, stroke: c.displayDark }, 0)
+      .to(rimRef.value, { morphSVG: STAGES.bento.rim, fill: c.chassis, stroke: c.displayDark }, 0)
+      .to(top1Ref.value, { morphSVG: STAGES.bento.top1, fill: c.primary, stroke: c.displayDark }, 0)
+      .to(top2Ref.value, { morphSVG: STAGES.bento.top2, fill: c.fresh, stroke: c.displayDark }, 0)
+      .to(top3Ref.value, { morphSVG: STAGES.bento.top3, fill: c.woodMid, stroke: c.displayDark }, 0)
+
+    // 段落 2：經典台灣便當 -> 暖湯拉麵
+      .to(bgRef.value, { morphSVG: STAGES.ramen.bg, fill: c.primary }, 1)
+      .to(baseRef.value, { morphSVG: STAGES.ramen.base, fill: c.displayDark, stroke: c.inkLight }, 1)
+      .to(rimRef.value, { morphSVG: STAGES.ramen.rim, fill: c.inkLight, stroke: c.displayDark }, 1)
+      .to(top1Ref.value, { morphSVG: STAGES.ramen.top1, fill: c.warm, stroke: c.displayDark }, 1)
+      .to(top2Ref.value, { morphSVG: STAGES.ramen.top2, fill: c.primary, stroke: c.displayDark }, 1)
+      .to(top3Ref.value, { morphSVG: STAGES.ramen.top3, fill: c.warm, stroke: c.displayDark }, 1)
+
+    // 段落 3：暖湯拉麵 -> 爆卡厚切漢堡
+      .to(bgRef.value, { morphSVG: STAGES.burger.bg, fill: c.primary }, 2)
+      .to(baseRef.value, { morphSVG: STAGES.burger.base, fill: c.warm, stroke: c.displayDark }, 2)
+      .to(rimRef.value, { morphSVG: STAGES.burger.rim, fill: c.woodDark, stroke: c.displayDark }, 2)
+      .to(top1Ref.value, { morphSVG: STAGES.burger.top1, fill: c.warm, stroke: c.displayDark }, 2)
+      .to(top2Ref.value, { morphSVG: STAGES.burger.top2, fill: c.warm, stroke: c.displayDark }, 2)
+      .to(top3Ref.value, { morphSVG: STAGES.burger.top3, fill: c.fresh, stroke: c.displayDark }, 2)
+
+    morphTimeline.progress(Math.min(1, Math.max(0, props.lipid / 100)))
+  }, svgRef.value)
+})
+
+onUnmounted(() => {
+  morphTimeline = null
+  if (ctx) {
+    ctx.revert()
+    ctx = null
+  }
 })
 </script>
 
 <template>
-  <!-- 輕食沙拉碗 -->
   <svg
-    v-if="moodKey === 'healthy'"
+    ref="svgRef"
     viewBox="0 0 180 130"
     class="h-full w-full"
     aria-hidden="true"
   >
-    <circle cx="105" cy="64" r="46" fill="var(--accent-fresh)" fill-opacity="0.88" />
-    <path
-      d="M38 68 C38 104, 142 104, 142 68 Z"
-      fill="var(--ink-on-dark)"
-      stroke="var(--surface-display)"
-      stroke-width="4"
-    />
-    <ellipse
-      cx="90"
-      cy="68"
-      rx="52"
-      ry="13"
-      fill="var(--surface-chassis)"
-      stroke="var(--surface-display)"
-      stroke-width="3.5"
-    />
-    <circle
-      cx="74"
-      cy="57"
-      r="14"
-      fill="var(--accent-warm)"
-      stroke="var(--surface-display)"
-      stroke-width="3"
-    />
-    <circle
-      cx="105"
-      cy="54"
-      r="13"
-      fill="var(--accent-primary)"
-      stroke="var(--surface-display)"
-      stroke-width="3"
-    />
-    <path
-      d="M55 64 Q72 44 92 64 T126 62"
-      fill="none"
-      stroke="var(--surface-display)"
-      stroke-width="3.5"
-      stroke-linecap="round"
-    />
-  </svg>
-
-  <!-- 暖呼呼拉麵碗 -->
-  <svg
-    v-else-if="moodKey === 'ramen'"
-    viewBox="0 0 180 130"
-    class="h-full w-full"
-    aria-hidden="true"
-  >
-    <circle cx="72" cy="58" r="42" fill="var(--accent-primary)" fill-opacity="0.92" />
-    <path
-      d="M36 64 C36 108, 144 108, 144 64 Z"
-      fill="var(--surface-display)"
-      stroke="var(--ink-on-dark)"
-      stroke-width="3.5"
-    />
-    <ellipse
-      cx="90"
-      cy="64"
-      rx="54"
-      ry="14"
-      fill="var(--ink-on-dark)"
-      stroke="var(--surface-display)"
-      stroke-width="3.5"
-    />
-    <circle
-      cx="110"
-      cy="62"
-      r="10"
-      fill="var(--accent-warm)"
-      stroke="var(--surface-display)"
-      stroke-width="2.5"
-    />
-    <path
-      d="M54 62 Q72 52 90 62 T124 62"
-      fill="none"
-      stroke="var(--accent-primary)"
-      stroke-width="3.5"
-      stroke-linecap="round"
-    />
-    <line
-      x1="115"
-      y1="22"
-      x2="154"
-      y2="54"
-      stroke="var(--ink-on-dark)"
-      stroke-width="4.5"
-      stroke-linecap="round"
-    />
-    <line
-      x1="126"
-      y1="16"
-      x2="160"
-      y2="46"
-      stroke="var(--accent-warm)"
-      stroke-width="4"
-      stroke-linecap="round"
-    />
-  </svg>
-
-  <!-- 爆卡厚切漢堡 -->
-  <svg
-    v-else-if="moodKey === 'burger'"
-    viewBox="0 0 180 130"
-    class="h-full w-full"
-    aria-hidden="true"
-  >
-    <circle cx="108" cy="66" r="46" fill="var(--accent-primary)" fill-opacity="0.9" />
-    <path
-      d="M44 58 C44 26, 136 26, 136 58 Z"
-      fill="var(--accent-warm)"
-      stroke="var(--surface-display)"
-      stroke-width="4"
-    />
-    <path
-      d="M40 66 Q56 76 72 66 T104 66 T138 66"
-      fill="none"
-      stroke="var(--accent-fresh)"
-      stroke-width="6"
-      stroke-linecap="round"
-    />
-    <rect
-      x="40"
-      y="72"
-      width="100"
-      height="15"
-      rx="7"
-      fill="var(--wood-dark)"
-      stroke="var(--surface-display)"
-      stroke-width="3.5"
-    />
-    <path
-      d="M44 89 L136 89 L130 105 C128 110, 52 110, 50 105 Z"
-      fill="var(--accent-warm)"
-      stroke="var(--surface-display)"
-      stroke-width="4"
-    />
-    <path d="M72 72 L82 86 L92 72 Z" fill="var(--accent-warm)" />
-  </svg>
-
-  <!-- 經典台灣便當盒 -->
-  <svg
-    v-else
-    viewBox="0 0 180 130"
-    class="h-full w-full"
-    aria-hidden="true"
-  >
-    <rect x="46" y="24" width="96" height="78" rx="14" fill="var(--accent-warm)" fill-opacity="0.9" />
-    <rect
-      x="34"
-      y="34"
-      width="112"
-      height="72"
-      rx="12"
-      fill="var(--ink-on-dark)"
-      stroke="var(--surface-display)"
-      stroke-width="4"
-    />
-    <line x1="88" y1="36" x2="88" y2="104" stroke="var(--surface-display)" stroke-width="3" />
-    <circle
-      cx="62"
-      cy="70"
-      r="15"
-      fill="var(--accent-primary)"
-      stroke="var(--surface-display)"
-      stroke-width="3"
-    />
-    <rect
-      x="98"
-      y="46"
-      width="36"
-      height="20"
-      rx="5"
-      fill="var(--accent-fresh)"
-      stroke="var(--surface-display)"
-      stroke-width="3"
-    />
-    <rect
-      x="98"
-      y="74"
-      width="36"
-      height="20"
-      rx="5"
-      fill="var(--wood-mid)"
-      stroke="var(--surface-display)"
-      stroke-width="3"
-    />
+    <path ref="bgRef" :d="STAGES.healthy.bg" fill-opacity="0.9" />
+    <path ref="baseRef" :d="STAGES.healthy.base" stroke-width="3.8" stroke-linejoin="round" />
+    <path ref="rimRef" :d="STAGES.healthy.rim" stroke-width="3.2" stroke-linejoin="round" />
+    <path ref="top1Ref" :d="STAGES.healthy.top1" stroke-width="3" stroke-linejoin="round" />
+    <path ref="top2Ref" :d="STAGES.healthy.top2" stroke-width="3" stroke-linejoin="round" />
+    <path ref="top3Ref" :d="STAGES.healthy.top3" stroke-width="3" stroke-linejoin="round" />
   </svg>
 </template>

@@ -18,13 +18,13 @@
 ## 核心特色與操作體驗
 
 1. **3 秒看懂的無清單調頻機**：打開網頁無需教學，上方直白點明任務，直接點選檔位或拖動滑軌即可決定午餐。
-2. **雙軌直覺操控（點擊檔位 ＋ 刻度滑軌）**：
+2. **雙軌物理操控（點擊檔位 ＋ Inertia 慣性推桿）**：
    - **01 想走多遠**：願意散步 / 附近就好 / 足不出戶
    - **02 想吃多罪惡**：清淡贖罪 / 家常均衡 / 爆卡放縱
    - **03 荷包防線**：銅板求生 / 百元合理 / 發薪放縱
-   - 同時支援滑鼠拖動、觸控滑動與滑鼠滾輪微調。
-3. **高食慾暖調風味顯示窗**：結合純 SVG 繪製的 4 款 Risograph 食物插畫（輕食碗、拉麵、厚切漢堡、台灣便當）與動態取色的 Canvas 暖色風味波，即時呈現當下的口味與價位推論。
-4. **出單小票與 Google Maps 搜尋**：按下「調好了，按下出餐！」觸發 GSAP 震動充能動畫與 `Web Audio API` 合成機械音效，彈出帶燕尾夾與鋸齒邊的白色廚房出單小票，可一鍵搜尋附近店家或換一道重抽。
+   - 推桿支援甩動慣性滑行（`Draggable + InertiaPlugin`）、點擊軌道直達、觸控滑動與滑鼠滾輪微調。
+3. **液態食物漸變與調頻跳字顯示窗**：透過 `MorphSVGPlugin` 將輕食碗、便當、拉麵與漢堡化為連續過渡的 6 層路徑，隨「想吃多罪惡」數值即時液態變形；搭配 `ScrambleTextPlugin` 調頻跳字與動態取色的 Canvas 暖色風味波。
+4. **輕拉出票、重力微粒與甩飛換菜**：按下「調好了，按下出餐！」觸發 `CustomWiggle` 機殼震動後於出紙口露出半截紙頭，**往下輕拉一點點（或直接點一下）**立即吐出完整小票，伴隨 `Physics2DPlugin` 食材微粒噴發與 `DrawSVGPlugin` 手繪印章；展開後亦可**左右甩飛小票直接換下一道**。
 5. **手機 `100dvh` 一屏掌機體驗**：在手機螢幕上自動展開為貼合視窗高度的掌上調頻機，不需捲動即可單手操作所有控制項；在桌面螢幕則居中呈現奶油紙桌面與胡桃木護條完整機殼。
 
 ---
@@ -36,7 +36,7 @@
 | **Vue 3 + Vite** | 元件化架構（`<script setup>`）與靜態建置 |
 | **Tailwind CSS v4** | 實體硬體排版、手機 `100dvh` 掌機響應式佈局與語意變數系統 |
 | **HTML5 Canvas** | 風味顯示窗即時暖色波形與出餐微粒渲染 |
-| **GSAP** | 食物插畫切換彈跳、出餐震動時間軸與小票滑出動畫 |
+| **GSAP** | 集中註冊 7 大外掛，驅動慣性推桿、MorphSVG 連續食物變形、ScrambleText 跳字、DrawSVG 蓋章、Physics2D 微粒與甩飛換菜 |
 | **Web Audio API** | 瀏覽器原生程式合成滑軌喀噠聲與蒸氣提示音 |
 | **GitHub Actions + Pages** | 自動化建置與靜態網頁部署 |
 
@@ -114,13 +114,16 @@ npm run build
     │   ├── CrystalReportModal.vue
     │   ├── FlavorDisplayWindow.vue
     │   ├── FoodIllustration.vue
+    │   ├── PhysicsBurstOverlay.vue
     │   └── TactileSlider.vue
     ├── composables/
-    │   └── useLabAudio.js
+    │   ├── useLabAudio.js
+    │   └── useServeCeremony.js
     ├── data/
     │   ├── labConfig.js
     │   └── meals.js
     └── utils/
+        ├── gsapSetup.js
         └── themeTokens.js
 ```
 

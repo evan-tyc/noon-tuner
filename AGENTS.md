@@ -26,21 +26,24 @@
 ├── AGENTS.md                     # 本協作守則
 ├── README.md                     # 專案說明、維護指南與線上展示文件
 └── src/
-    ├── App.vue                   # 調頻機主機殼（手機 100dvh／桌面木紋）與出餐協調
+    ├── App.vue                   # 調頻機主機殼（手機 100dvh／桌面木紋，不直接呼叫 GSAP）
     ├── main.js                   # Vue 應用程式掛載入口
     ├── style.css                 # Tailwind v4 引入與全站語意設計變數（Single Source of Truth）
     ├── components/
-    │   ├── TactileSlider.vue     # 毫米刻度滑軌與一鍵檔位按鈕
-    │   ├── FlavorDisplayWindow.vue# 黑底風味顯示窗與 Canvas 暖色波形
-    │   ├── FoodIllustration.vue  # 4 款 Risograph 風格純 SVG 食物剪影
-    │   └── CrystalReportModal.vue# 燕尾夾鋸齒出單小票與 Google Maps 跳轉
+    │   ├── TactileSlider.vue     # Draggable + Inertia 毫米刻度慣性滑軌與檔位按鈕
+    │   ├── FlavorDisplayWindow.vue# 黑底風味顯示窗、ScrambleText 跳字與 Canvas 暖色波形
+    │   ├── FoodIllustration.vue  # 6 層對稱路徑 MorphSVG 連續食物漸變
+    │   ├── CrystalReportModal.vue# 半截輕拉出票、DrawSVG 蓋章與左右甩飛換菜小票
+    │   └── PhysicsBurstOverlay.vue# Physics2D 重力食材碎片噴發圖層
     ├── composables/
-    │   └── useLabAudio.js        # Web Audio API 程式合成機械音效
+    │   ├── useLabAudio.js        # Web Audio API 程式合成機械音效
+    │   └── useServeCeremony.js   # CustomWiggle 出餐震動與充能閃光時間軸
     ├── data/
     │   ├── labConfig.js          # 滑軌與檔位設定單一來源
     │   └── meals.js              # 24 道精選台灣上班族餐點圖鑑與配對／感官函式
     └── utils/
-        └── themeTokens.js        # 供 Canvas 即時讀取 CSS 語意變數的輔助函式
+        ├── gsapSetup.js          # GSAP 外掛集中註冊與 CustomWiggle 定義
+        └── themeTokens.js        # 供 Canvas 與 MorphSVG 即時讀取 CSS 語意變數的輔助函式
 ```
 
 ---
@@ -49,7 +52,7 @@
 
 1. **Tailwind CSS v4**：僅負責靜態外觀、響應式佈局（含手機 `100dvh` 掌機模式）與材質邊框。
 2. **HTML5 Canvas**：專門負責高頻率重繪的風味波形與微粒；卸載時必須取消 `requestAnimationFrame` 並中斷 `ResizeObserver`。
-3. **GSAP**：專門負責插畫切換彈跳、按下出餐鍵後的機殼震動／閃光時間軸與小票彈出動畫；禁止在同一個 DOM 屬性上同時套用 CSS `transition` 與 GSAP 動畫。元件 `onUnmounted` 時須清理未完成的 tween 或 timeline。
+3. **GSAP**：外掛統一集中於 `src/utils/gsapSetup.js` 註冊，且禁止在 `App.vue` 內直接撰寫動畫細節；所有元件須以 `gsap.context()` 管理並在 `onUnmounted` 呼叫 `ctx.revert()` 完整清理。禁止在同一個 DOM 屬性上同時套用 CSS `transition` 與 GSAP 動畫。
 4. **Web Audio API**：僅合成操作喀噠聲與出餐蒸氣雙音；必須在使用者實際點擊或拖動互動後才建立或 `resume()` `AudioContext`，並遵守靜音狀態。
 
 ---

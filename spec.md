@@ -12,7 +12,7 @@
 ### 1.2 核心體驗原則
 - **高食慾暖調視覺**：採用奶油紙桌面（`#F5EFE2`）、霧面米灰機殼（`#E7E2D8`）、胡桃木護條（`#7A5230`）搭配焦糖蕃茄橘（`#E84E1B`）、融化起司黃（`#F2B705`）與清爽羅勒綠（`#5B8A4E`），兼顧精品硬體觸感與飲食溫度。
 - **零門檻 3 秒看懂操作**：標題直白點明「今日午餐決策」，操作控制採「**毫米刻度滑軌 ＋ 可直接點選的三段實體檔位鍵**」，搭配黑底高對比「風味顯示窗」呈現 Risograph 食物剪影與口語風味線索。
-- **手機 `100dvh` 掌機體驗**：手機版（`< 640px`）切換為滿版 `min-h-[100dvh]` 緊湊掌機佈局，一屏納下所有操作控制與安全區留白；桌面版則置中展示奶油紙桌面與胡桃木完整機身。
+- **GSAP 物理與互動演出**：整合 `Draggable` + `InertiaPlugin`（可甩動滑行的類比推桿）、`MorphSVGPlugin`（隨 `想吃多罪惡` 滑桿進度連續漸變食物路徑）、`ScrambleTextPlugin`（調頻跳字鎖定）、`CustomWiggle`（機殼出餐震動）、`Physics2DPlugin`（重力食材微粒噴發）與 `DrawSVGPlugin`（手繪印章），並以輕拉 `42px`（或點擊）出票與左右甩飛換菜提升出單儀式感。
 
 ---
 
@@ -39,23 +39,27 @@
 3. **03 荷包防線（`budget`）**：`銅板求生` / `百元合理` / `發薪放縱`
 
 ### 3.2 黑底風味顯示窗（即時反饋）
-- **Risograph 食物剪影（`FoodIllustration.vue`）**：隨狀態即時切換輕食沙拉碗、暖湯拉麵、厚切漢堡或經典便當，並透過 GSAP 進行俐落彈跳轉場。
-- **暖色 Canvas 風味波（`FlavorDisplayWindow.vue`）**：依油脂與距離變化波形頻率與振幅，動態從 CSS 變數取得羅勒綠、起司黃或焦糖橘色調。
+- **連續液態變形食物（`FoodIllustration.vue`）**：將輕食碗、便當、拉麵與漢堡統一為 6 層對稱 `<path>`，透過 `MorphSVGPlugin` 隨 `lipid`（`0–100`）進度平滑過渡融合。
+- **暖色 Canvas 風味波與跳字（`FlavorDisplayWindow.vue`）**：依距離與油脂變化波形頻率與振幅；標籤與風味線索切換區間時以 `ScrambleTextPlugin` 呈現場景調頻鎖定效果。
 
-### 3.3 機械音效與出單小票（輸出端）
+### 3.3 機械音效、重力微粒與輕拉出單（輸出端）
 - **`Web Audio API` 合成音效（`useLabAudio.js`）**：合成滑軌／按鍵棘輪喀噠聲與出餐加壓蒸氣雙音提示，頂部提供實體靜音切換鍵。
-- **廚房鋸齒出單小票（`CrystalReportModal.vue`）**：按下「調好了，按下出餐！」後觸發 GSAP 機殼微震與暖色充能閃光，彈出帶燕尾夾、鋸齒邊與條碼紋理的白色出單小票，提供 Google Maps 附近搜尋（`encodeURIComponent` 編碼）與「手氣不好換一道／回去再調一下」。
+- **出餐物理演出（`useServeCeremony.js` ＋ `PhysicsBurstOverlay.vue`）**：按下出餐鍵後以 `CustomWiggle` 震動機殼並以 `Physics2DPlugin` 噴發受重力落下的幾何食材碎片。
+- **輕拉出票與甩飛換菜（`CrystalReportModal.vue`）**：先於出紙口露出半截紙頭，往下輕拉 `42px` 或直接點擊即展開完整出單小票，並以 `DrawSVGPlugin` 現場手繪「準時放飯」印章；展開後提供 Google Maps 附近搜尋，亦可左右甩飛小票直接換下一道。
 
 ---
 
 ## 4. 元件與資料目錄結構
 
-- `src/App.vue`：主調頻機機殼（桌面木紋機身／手機 `100dvh` 掌機）、狀態協調與 GSAP 出餐時間軸。
-- `src/components/TactileSlider.vue`：毫米刻度實體滑軌與三段快選按鈕。
-- `src/components/FlavorDisplayWindow.vue`：黑底高對比風味視窗與 Canvas 暖色波形。
-- `src/components/FoodIllustration.vue`：純 Vue SVG 繪製的 4 款 Risograph 食物插畫。
-- `src/components/CrystalReportModal.vue`：燕尾夾鋸齒出單小票與 Google Maps 跳轉。
+- `src/App.vue`：純淨主機殼協調層（手機 `100dvh`／桌面木紋，不直接呼叫 GSAP）。
+- `src/components/TactileSlider.vue`：`Draggable + InertiaPlugin` 實體慣性滑軌與三段快選按鈕。
+- `src/components/FlavorDisplayWindow.vue`：黑底高對比風味視窗、`ScrambleText` 跳字與 Canvas 暖色波形。
+- `src/components/FoodIllustration.vue`：6 層對稱路徑 `MorphSVGPlugin` 連續食物漸變。
+- `src/components/CrystalReportModal.vue`：半截輕拉出票、`DrawSVG` 手繪印章與左右甩飛換菜小票。
+- `src/components/PhysicsBurstOverlay.vue`：`Physics2DPlugin` 重力食材微粒覆蓋層。
 - `src/composables/useLabAudio.js`：`Web Audio API` 機械音效合成模組。
+- `src/composables/useServeCeremony.js`：`CustomWiggle` 出餐震動與充能閃光時間軸。
 - `src/data/labConfig.js`：滑軌與檔位設定單一來源。
 - `src/data/meals.js`：24 道台灣上班族餐點圖鑑、`crystallizeMeal()` 與 `analyzeCraving()`。
+- `src/utils/gsapSetup.js`：GSAP 外掛集中註冊中心。
 - `src/utils/themeTokens.js`：讀取 `:root` 語意 CSS 變數的工具函式。
