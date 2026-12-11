@@ -315,26 +315,19 @@ export function crystallizeMeal(params, lastMealId = null) {
  * 將三維度滑軌數值轉換為即時食慾線索與語意設計變數名稱（不寫死任何色碼）
  */
 export function analyzeCraving({ inertia, lipid, budget }) {
-  let moodKey = 'bento'
-  let moodBadge = '經典台灣飽足感'
+  const distTag = inertia <= 33 ? '散步' : inertia <= 66 ? '巷口' : '外送'
+  const lipidTag = lipid <= 33 ? '清爽' : lipid <= 66 ? '均衡' : '爆卡'
+  const budgetTag = budget <= 33 ? '銅板' : budget <= 66 ? '合理' : '豪華'
+
   let accentToken = '--accent-warm'
   let badgeTextToken = '--surface-display'
 
-  if (lipid <= 35) {
-    moodKey = 'healthy'
-    moodBadge = '清爽無負擔'
+  if (lipid <= 33) {
     accentToken = '--accent-fresh'
     badgeTextToken = '--ink-on-accent'
-  } else if (lipid >= 70) {
-    moodKey = 'burger'
-    moodBadge = '熱量多巴胺爆擊'
+  } else if (lipid >= 67) {
     accentToken = '--accent-primary'
     badgeTextToken = '--ink-on-accent'
-  } else if (inertia <= 42) {
-    moodKey = 'ramen'
-    moodBadge = '散步探店熱湯系'
-    accentToken = '--accent-warm'
-    badgeTextToken = '--surface-display'
   }
 
   const distText =
@@ -351,19 +344,24 @@ export function analyzeCraving({ inertia, lipid, budget }) {
         ? '有菜有肉剛剛好'
         : '酥脆濃郁重口味'
 
-  const budgetHint =
+  const budgetText =
     budget <= 33
-      ? 'NT$ 65–110'
+      ? '月底省錢求生'
       : budget <= 66
-        ? 'NT$ 110–200'
-        : 'NT$ 210–380'
+        ? '標準上班族預算'
+        : '發薪犒賞無上限'
+
+  const budgetCenter = Math.round(65 + (budget / 100) * 315)
+  const coinCount = Math.min(5, Math.max(1, Math.ceil((budget + 1) / 20)))
+  const budgetTier = budget <= 25 ? 'broke' : budget >= 75 ? 'rich' : 'normal'
 
   return {
-    moodKey,
-    moodBadge,
+    moodBadge: `${distTag} · ${lipidTag} · ${budgetTag}`,
     accentToken,
     badgeTextToken,
-    budgetHint,
-    sensoryClue: `${flavorText} · ${distText}`,
+    budgetCenter,
+    coinCount,
+    budgetTier,
+    sensoryClue: `${flavorText} · ${distText} · ${budgetText}`,
   }
 }

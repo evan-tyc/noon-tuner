@@ -8,6 +8,10 @@ const props = defineProps({
     type: Number,
     required: true,
   },
+  budgetTier: {
+    type: String,
+    default: 'normal',
+  },
 })
 
 const svgRef = ref(null)
@@ -17,6 +21,8 @@ const rimRef = ref(null)
 const top1Ref = ref(null)
 const top2Ref = ref(null)
 const top3Ref = ref(null)
+const sparkleGroupRef = ref(null)
+const sparkleRefs = ref([])
 
 // 4 階段標準對稱閉合路徑：輕食沙拉碗 -> 經典便當 -> 暖湯拉麵 -> 爆卡厚切漢堡
 const STAGES = {
@@ -54,8 +60,20 @@ const STAGES = {
   },
 }
 
+const SPARKLES = [
+  { cx: 28, cy: 28, scale: 1 },
+  { cx: 154, cy: 26, scale: 0.85 },
+  { cx: 24, cy: 100, scale: 0.75 },
+  { cx: 156, cy: 102, scale: 0.95 },
+]
+
 let ctx = null
 let morphTimeline = null
+let sparkleTween = null
+
+function setSparkleRef(el, idx) {
+  if (el) sparkleRefs.value[idx] = el
+}
 
 function buildPalette() {
   return {
@@ -81,6 +99,39 @@ function scrubToLipid(val) {
   })
 }
 
+function syncSparkles(tier) {
+  if (!sparkleGroupRef.value) return
+  if (sparkleTween) {
+    sparkleTween.kill()
+    sparkleTween = null
+  }
+  const targets = sparkleRefs.value.filter(Boolean)
+  if (tier === 'rich') {
+    gsap.to(targets, {
+      opacity: 1,
+      scale: 1,
+      duration: 0.32,
+      stagger: 0.06,
+      ease: 'back.out(2)',
+      overwrite: 'auto',
+    })
+    sparkleTween = gsap.to(targets, {
+      rotation: 360,
+      duration: 4.5,
+      repeat: -1,
+      ease: 'none',
+      transformOrigin: '50% 50%',
+    })
+  } else {
+    gsap.to(targets, {
+      opacity: 0,
+      scale: 0,
+      duration: 0.2,
+      overwrite: 'auto',
+    })
+  }
+}
+
 watch(
   () => props.lipid,
   (val) => {
@@ -88,11 +139,17 @@ watch(
   }
 )
 
+watch(
+  () => props.budgetTier,
+  (tier) => {
+    syncSparkles(tier)
+  }
+)
+
 onMounted(() => {
   ctx = gsap.context(() => {
     const c = buildPalette()
 
-    // 初始化第一階段（輕食碗）色彩
     gsap.set(bgRef.value, { fill: c.fresh })
     gsap.set(baseRef.value, { fill: c.inkLight, stroke: c.displayDark })
     gsap.set(rimRef.value, { fill: c.chassis, stroke: c.displayDark })
@@ -102,7 +159,6 @@ onMounted(() => {
 
     morphTimeline = gsap.timeline({ paused: true, defaults: { duration: 1, ease: 'none' } })
 
-    // 段落 1：輕食碗 -> 經典台灣便當
     morphTimeline
       .to(bgRef.value, { morphSVG: STAGES.bento.bg, fill: c.warm }, 0)
       .to(baseRef.value, { morphSVG: STAGES.bento.base, fill: c.inkLight, stroke: c.displayDark }, 0)
@@ -111,7 +167,6 @@ onMounted(() => {
       .to(top2Ref.value, { morphSVG: STAGES.bento.top2, fill: c.fresh, stroke: c.displayDark }, 0)
       .to(top3Ref.value, { morphSVG: STAGES.bento.top3, fill: c.woodMid, stroke: c.displayDark }, 0)
 
-    // 段落 2：經典台灣便當 -> 暖湯拉麵
       .to(bgRef.value, { morphSVG: STAGES.ramen.bg, fill: c.primary }, 1)
       .to(baseRef.value, { morphSVG: STAGES.ramen.base, fill: c.displayDark, stroke: c.inkLight }, 1)
       .to(rimRef.value, { morphSVG: STAGES.ramen.rim, fill: c.inkLight, stroke: c.displayDark }, 1)
@@ -119,7 +174,6 @@ onMounted(() => {
       .to(top2Ref.value, { morphSVG: STAGES.ramen.top2, fill: c.primary, stroke: c.displayDark }, 1)
       .to(top3Ref.value, { morphSVG: STAGES.ramen.top3, fill: c.warm, stroke: c.displayDark }, 1)
 
-    // 段落 3：暖湯拉麵 -> 爆卡厚切漢堡
       .to(bgRef.value, { morphSVG: STAGES.burger.bg, fill: c.primary }, 2)
       .to(baseRef.value, { morphSVG: STAGES.burger.base, fill: c.warm, stroke: c.displayDark }, 2)
       .to(rimRef.value, { morphSVG: STAGES.burger.rim, fill: c.woodDark, stroke: c.displayDark }, 2)
@@ -128,10 +182,17 @@ onMounted(() => {
       .to(top3Ref.value, { morphSVG: STAGES.burger.top3, fill: c.fresh, stroke: c.displayDark }, 2)
 
     morphTimeline.progress(Math.min(1, Math.max(0, props.lipid / 100)))
+
+    gsap.set(sparkleRefs.value.filter(Boolean), { opacity: 0, scale: 0, transformOrigin: '50% 50%' })
+    syncSparkles(props.budgetTier)
   }, svgRef.value)
 })
 
 onUnmounted(() => {
+  if (sparkleTween) {
+    sparkleTween.kill()
+    sparkleTween = null
+  }
   morphTimeline = null
   if (ctx) {
     ctx.revert()
@@ -153,5 +214,16 @@ onUnmounted(() => {
     <path ref="top1Ref" :d="STAGES.healthy.top1" stroke-width="3" stroke-linejoin="round" />
     <path ref="top2Ref" :d="STAGES.healthy.top2" stroke-width="3" stroke-linejoin="round" />
     <path ref="top3Ref" :d="STAGES.healthy.top3" stroke-width="3" stroke-linejoin="round" />
+
+    <!-- 發薪豪華區間金芒星輝 -->
+    <g ref="sparkleGroupRef">
+      <path
+        v-for="(sp, idx) in SPARKLES"
+        :key="idx"
+        :ref="(el) => setSparkleRef(el, idx)"
+        :d="`M ${sp.cx},${sp.cy - 9 * sp.scale} L ${sp.cx + 2.5 * sp.scale},${sp.cy - 2.5 * sp.scale} L ${sp.cx + 9 * sp.scale},${sp.cy} L ${sp.cx + 2.5 * sp.scale},${sp.cy + 2.5 * sp.scale} L ${sp.cx},${sp.cy + 9 * sp.scale} L ${sp.cx - 2.5 * sp.scale},${sp.cy + 2.5 * sp.scale} L ${sp.cx - 9 * sp.scale},${sp.cy} L ${sp.cx - 2.5 * sp.scale},${sp.cy - 2.5 * sp.scale} Z`"
+        fill="var(--accent-warm)"
+      />
+    </g>
   </svg>
 </template>

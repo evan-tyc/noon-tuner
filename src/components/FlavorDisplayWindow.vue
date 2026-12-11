@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { gsap } from '../utils/gsapSetup.js'
 import FoodIllustration from './FoodIllustration.vue'
 import { readThemeColor } from '../utils/themeTokens.js'
@@ -32,15 +32,22 @@ const canvasRef = ref(null)
 const waveBoxRef = ref(null)
 const badgeRef = ref(null)
 const clueRef = ref(null)
+const coinRefs = ref([])
+const alertRef = ref(null)
+
+const priceProxy = reactive({
+  val: props.craving.budgetCenter,
+})
 
 let ctx = null
 let rafId = null
 let resizeObserver = null
+let alertTween = null
 let phase = 0
 let width = 260
 let height = 84
 
-const SCRAMBLE_CHARS = '0123456789煮炸烤煎滷炒拌湯麵飯酥香濃脆'
+const SCRAMBLE_CHARS = '0123456789散步巷口外送清爽均衡爆卡銅板合理豪華'
 
 const particles = Array.from({ length: 12 }, (_, idx) => ({
   x: (idx + 1) / 13,
@@ -48,19 +55,90 @@ const particles = Array.from({ length: 12 }, (_, idx) => ({
   speed: 0.45 + (idx % 3) * 0.25,
 }))
 
+function setCoinRef(el, idx) {
+  if (el) coinRefs.value[idx] = el
+}
+
 function scrambleElementText(el, nextText) {
   if (!el || !ctx) return
   ctx.add(() => {
     gsap.to(el, {
-      duration: 0.36,
+      duration: 0.34,
       scrambleText: {
         text: nextText,
         chars: SCRAMBLE_CHARS,
-        speed: 0.6,
+        speed: 0.65,
       },
       overwrite: 'auto',
     })
   })
+}
+
+function syncCoins(count) {
+  coinRefs.value.forEach((el, idx) => {
+    if (!el) return
+    if (idx < count) {
+      gsap.to(el, {
+        scale: 1,
+        y: 0,
+        opacity: 1,
+        duration: 0.28,
+        ease: 'back.out(2)',
+        overwrite: 'auto',
+      })
+    } else {
+      gsap.to(el, {
+        scale: 0.35,
+        y: -5,
+        opacity: 0.16,
+        duration: 0.18,
+        ease: 'power2.in',
+        overwrite: 'auto',
+      })
+    }
+  })
+}
+
+function syncTierAura(tier) {
+  if (!displayRootRef.value) return
+  if (alertTween) {
+    alertTween.kill()
+    alertTween = null
+  }
+
+  const warmColor = readThemeColor('--accent-warm', '#f2b705')
+  const brokeColor = readThemeColor('--accent-primary', '#e84e1b')
+  const baseBorder = readThemeColor('--border-hardware', '#2a2520')
+
+  if (tier === 'rich') {
+    gsap.to(displayRootRef.value, {
+      borderColor: warmColor,
+      boxShadow: `inset 0 4px 14px rgba(0,0,0,0.85), 0 0 18px color-mix(in srgb, ${warmColor} 35%, transparent)`,
+      duration: 0.35,
+      overwrite: 'auto',
+    })
+  } else if (tier === 'broke') {
+    gsap.to(displayRootRef.value, {
+      borderColor: brokeColor,
+      boxShadow: `inset 0 4px 14px rgba(0,0,0,0.85), 0 0 14px color-mix(in srgb, ${brokeColor} 30%, transparent)`,
+      duration: 0.3,
+      overwrite: 'auto',
+    })
+    if (alertRef.value) {
+      alertTween = gsap.fromTo(
+        alertRef.value,
+        { opacity: 0.55 },
+        { opacity: 1, duration: 0.55, repeat: -1, yoyo: true, ease: 'sine.inOut' }
+      )
+    }
+  } else {
+    gsap.to(displayRootRef.value, {
+      borderColor: baseBorder,
+      boxShadow: 'inset 0 4px 14px rgba(0,0,0,0.85)',
+      duration: 0.3,
+      overwrite: 'auto',
+    })
+  }
 }
 
 watch(
@@ -78,6 +156,39 @@ watch(
     if (nextClue !== prevClue && clueRef.value) {
       scrambleElementText(clueRef.value, nextClue)
     }
+  }
+)
+
+watch(
+  () => props.craving.budgetCenter,
+  (nextVal) => {
+    if (!ctx) {
+      priceProxy.val = nextVal
+      return
+    }
+    ctx.add(() => {
+      gsap.to(priceProxy, {
+        val: nextVal,
+        duration: 0.32,
+        snap: { val: 1 },
+        ease: 'power2.out',
+        overwrite: 'auto',
+      })
+    })
+  }
+)
+
+watch(
+  () => props.craving.coinCount,
+  (count) => {
+    syncCoins(count)
+  }
+)
+
+watch(
+  () => props.craving.budgetTier,
+  (tier) => {
+    syncTierAura(tier)
   }
 )
 
@@ -108,8 +219,9 @@ function drawFrame() {
   const midY = h / 2
 
   const bgColor = readThemeColor('--surface-wave-bg', '#12100e')
+  const warmColor = readThemeColor('--accent-warm', '#f2b705')
   const waveColor = props.isCrystallizing
-    ? readThemeColor('--accent-warm', '#f2b705')
+    ? warmColor
     : readThemeColor(props.craving.accentToken, '#e84e1b')
 
   canvasCtx.clearRect(0, 0, w, h)
@@ -128,10 +240,27 @@ function drawFrame() {
   const speed = props.isCrystallizing ? 0.18 : 0.045 + (props.inertia / 100) * 0.04
   phase += speed
 
+  // 發薪豪華區間疊加第二條金色雙軌波形
+  if (props.craving.budgetTier === 'rich') {
+    canvasCtx.save()
+    canvasCtx.strokeStyle = warmColor
+    canvasCtx.globalAlpha = 0.45
+    canvasCtx.lineWidth = 1.6
+    canvasCtx.beginPath()
+    for (let x = 0; x <= w; x += 3) {
+      const t = (x / w) * Math.PI * 2
+      const y = midY + Math.cos(t * (freq * 1.4) - phase * 1.3) * (amp * 0.72)
+      if (x === 0) canvasCtx.moveTo(x, y)
+      else canvasCtx.lineTo(x, y)
+    }
+    canvasCtx.stroke()
+    canvasCtx.restore()
+  }
+
   canvasCtx.save()
   canvasCtx.strokeStyle = waveColor
   canvasCtx.shadowColor = waveColor
-  canvasCtx.shadowBlur = props.isCrystallizing ? 14 : 9
+  canvasCtx.shadowBlur = props.isCrystallizing || props.craving.budgetTier === 'rich' ? 14 : 9
   canvasCtx.lineWidth = props.isCrystallizing ? 3 : 2.5
   canvasCtx.beginPath()
   for (let x = 0; x <= w; x += 3) {
@@ -163,7 +292,11 @@ function drawFrame() {
 }
 
 onMounted(() => {
-  ctx = gsap.context(() => {}, displayRootRef.value)
+  ctx = gsap.context(() => {
+    syncCoins(props.craving.coinCount)
+    syncTierAura(props.craving.budgetTier)
+  }, displayRootRef.value)
+
   syncCanvasSize()
   if (typeof ResizeObserver !== 'undefined' && waveBoxRef.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -175,6 +308,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (alertTween) {
+    alertTween.kill()
+    alertTween = null
+  }
   if (rafId !== null) {
     cancelAnimationFrame(rafId)
     rafId = null
@@ -200,10 +337,10 @@ onUnmounted(() => {
       <div
         class="shrink-0 w-24 h-20 sm:w-full sm:h-36 sm:col-span-5 flex items-center justify-center rounded-lg border border-white/10 bg-[var(--surface-display-inner)] p-1.5 sm:p-3"
       >
-        <FoodIllustration :lipid="lipid" />
+        <FoodIllustration :lipid="lipid" :budget-tier="craving.budgetTier" />
       </div>
 
-      <!-- 右側 口味標籤、暖色風味波與調頻跳字線索 -->
+      <!-- 右側 組合標籤、荷包跳錶銅板列、暖色風味波與跳字線索 -->
       <div class="min-w-0 flex-1 sm:col-span-7 flex flex-col justify-between gap-1.5 sm:gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <span
@@ -216,9 +353,28 @@ onUnmounted(() => {
           >
             {{ craving.moodBadge }}
           </span>
-          <span class="font-mono-tech text-xs text-[var(--accent-warm)]">
-            {{ craving.budgetHint }}
-          </span>
+
+          <!-- 03 荷包防線專屬：跳錶計價器 ＋ 彈性銅板疊疊樂 ＋ 月底警報 -->
+          <div class="flex items-center gap-1.5">
+            <span
+              v-if="craving.budgetTier === 'broke'"
+              ref="alertRef"
+              class="rounded bg-[var(--accent-primary)] px-1.5 py-0.5 text-xs font-bold text-[var(--ink-on-accent)]"
+            >
+              月底警報
+            </span>
+            <div class="flex items-center gap-0.5" aria-hidden="true">
+              <span
+                v-for="idx in 5"
+                :key="idx"
+                :ref="(el) => setCoinRef(el, idx - 1)"
+                class="inline-block h-2.5 w-2.5 rounded-full border border-[var(--border-hardware)] bg-[var(--accent-warm)]"
+              ></span>
+            </div>
+            <span class="font-mono-tech text-xs font-bold text-[var(--accent-warm)]">
+              NT$ {{ Math.round(priceProxy.val) }}
+            </span>
+          </div>
         </div>
 
         <div
