@@ -118,16 +118,16 @@ onUnmounted(() => {
               <span
                 class="inline-block rounded bg-[var(--accent-primary)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--ink-on-accent)]"
               >
-                今日午餐調理機
+                今日午餐決策
               </span>
               <span
                 class="hidden sm:inline-block font-mono-tech text-xs font-semibold tracking-wide text-[var(--ink-muted)]"
               >
-                LUNCH ALCHEMY UNIT
+                NOON-TUNER
               </span>
             </div>
             <h1 class="font-display text-xl sm:text-3xl font-black tracking-tight text-[var(--ink-primary)]">
-              瘋狂營養化學室
+              午食調頻機
             </h1>
             <p class="text-xs sm:text-sm font-medium text-[var(--ink-secondary)]">
               點選或拉動此刻的飢餓狀態，一鍵決定中午吃什麼。

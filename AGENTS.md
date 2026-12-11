@@ -1,12 +1,12 @@
-# AGENTS.md — 瘋狂營養化學室 AI 協作守則
+# AGENTS.md — 午食調頻機（NOON-TUNER）AI 協作守則
 
-本文件規範所有參與「瘋狂營養化學室（Mad Nutrition Lab）」開發與維護的 AI 代理與協作者，確保程式碼品質、視覺風格、可維護性與作業交付標準一致。
+本文件規範所有參與「午食調頻機（NOON-TUNER）」開發與維護的 AI 代理與協作者，確保程式碼品質、視覺風格、可維護性與作業交付標準一致。
 
 ---
 
 ## 1. 專案目標與設計邊界
 
-- **核心定位**：跳脫傳統清單與轉盤的「無清單感官午餐調理機」決策實驗網頁。
+- **核心定位**：跳脫傳統清單與轉盤的「無清單感官午餐調頻機」決策實驗網頁。
 - **功能邊界**：專注單人直覺操作體驗（3 條實體刻度滑軌與快選鍵 → 黑底風味顯示窗 → 鋸齒出單小票與 Google Maps 跳轉）。不在網頁前端實作清單 CRUD 表單或後端 API；餐點擴充一律透過專屬 Skill（`lunch-reagent-curator`）進行。
 
 ---
@@ -19,14 +19,14 @@
 │   ├── SKILL.md                  # 午餐配方師 Skill 定義與校準規範
 │   └── scripts/validate-meals.mjs# 餐點圖鑑結構與分佈自動驗證腳本
 ├── .github/workflows/deploy.yml  # GitHub Pages 自動建置與部署流程
-├── index.html                    # 頁面入口、viewport-fit=cover 與字型載入
-├── package.json                  # 套件與腳本定義
+├── index.html                    # 頁面入口、Favicon、viewport-fit=cover 與字型載入
+├── package.json                  # 套件與腳本定義（noon-tuner）
 ├── vite.config.js                # Vite 設定（base: './'）
 ├── spec.md                       # 正式規格書
 ├── AGENTS.md                     # 本協作守則
 ├── README.md                     # 專案說明、維護指南與線上展示文件
 └── src/
-    ├── App.vue                   # 調理機主機殼（手機 100dvh／桌面木紋）與出餐協調
+    ├── App.vue                   # 調頻機主機殼（手機 100dvh／桌面木紋）與出餐協調
     ├── main.js                   # Vue 應用程式掛載入口
     ├── style.css                 # Tailwind v4 引入與全站語意設計變數（Single Source of Truth）
     ├── components/

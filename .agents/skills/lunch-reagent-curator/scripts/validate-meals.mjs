@@ -1,5 +1,4 @@
-import { pathToFileURL } from 'node:url'
-import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const mealsUrl = new URL('../../../../src/data/meals.js', import.meta.url)
 const { DEFAULT_MEALS } = await import(mealsUrl.href)
@@ -83,9 +82,9 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log(`驗證通過：共 ${DEFAULT_MEALS.length} 道餐點全部符合規格（來源：${resolve(mealsUrl.pathname)}）。`)
+console.log(`驗證通過：共 ${DEFAULT_MEALS.length} 道餐點全部符合規格（來源：${fileURLToPath(mealsUrl)}）。`)
 console.log(
-  `維度覆蓋統計 -> 移動惰性(低/中/高): ${distribution.inertia.low}/${distribution.inertia.mid}/${distribution.inertia.high} | ` +
-    `罪惡油脂(低/中/高): ${distribution.lipid.low}/${distribution.lipid.mid}/${distribution.lipid.high} | ` +
-    `月底荷包(低/中/高): ${distribution.budget.low}/${distribution.budget.mid}/${distribution.budget.high}`
+  `維度覆蓋統計 -> 想走多遠(低/中/高): ${distribution.inertia.low}/${distribution.inertia.mid}/${distribution.inertia.high} | ` +
+    `想吃多罪惡(低/中/高): ${distribution.lipid.low}/${distribution.lipid.mid}/${distribution.lipid.high} | ` +
+    `荷包防線(低/中/高): ${distribution.budget.low}/${distribution.budget.mid}/${distribution.budget.high}`
 )

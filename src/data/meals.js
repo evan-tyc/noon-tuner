@@ -1,9 +1,9 @@
 /**
- * 瘋狂營養化學室（Mad Nutrition Lab）預設台灣上班族午餐圖鑑
+ * 午食調頻機（NOON-TUNER）預設台灣上班族午餐圖鑑
  * 座標定義（皆為 0 - 100）：
- * - inertia：移動惰性（0 勤勞走遠，100 足不出戶超商／外送）
- * - lipid：罪惡油脂（0 贖罪清淡，100 爆卡放縱）
- * - budget：月底荷包（0 銅板求生，100 發薪無上限）
+ * - inertia：想走多遠（0 願意散步，100 足不出戶超商／外送）
+ * - lipid：想吃多罪惡（0 清淡贖罪，100 爆卡放縱）
+ * - budget：荷包防線（0 銅板求生，100 發薪放縱）
  */
 export const DEFAULT_MEALS = [
   {
@@ -280,41 +280,7 @@ function distance3D(a, b) {
 }
 
 /**
- * 計算三顆旋鈕目前的總共振指數（58 - 99）
- * 維持寬容的綠燈可反應門檻，讓玩家自由測試各種極端組合而不卡關
- */
-export function computeResonance(params) {
-  let minDistance = Infinity
-  for (const meal of DEFAULT_MEALS) {
-    const dist = distance3D(params, meal)
-    if (dist < minDistance) {
-      minDistance = dist
-    }
-  }
-
-  // 最大可能距離約 173.2；將最近距離轉換為 58~99 分的共振反應值
-  const normalized = Math.max(0, 1 - minDistance / 85)
-  const value = Math.round(58 + normalized * 41)
-  const isLocked = value >= 58
-  const isPeak = value >= 90
-
-  let stageText = '穩定共振區 // 可隨時結晶'
-  if (isPeak) {
-    stageText = '黃金高能共振 // 特徵樣本吻合'
-  } else if (value < 70) {
-    stageText = '微弱混合態 // 仍可強制釋放'
-  }
-
-  return {
-    value,
-    isLocked,
-    isPeak,
-    stageText,
-  }
-}
-
-/**
- * 依據三顆旋鈕數值進行距離權重隨機結晶
+ * 依據三條滑軌數值進行距離權重隨機配對
  * 避免相同設定死板重複，同時確保貼合當下體感
  */
 export function crystallizeMeal(params, lastMealId = null) {

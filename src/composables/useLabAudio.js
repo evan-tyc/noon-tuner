@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 
 /**
- * 瘋狂營養化學室機械音效合成模組（Web Audio API）
+ * 午食調頻機（NOON-TUNER）機械音效合成模組（Web Audio API）
  * 僅於使用者實際互動後才建立或喚醒 AudioContext，無需任何外部音檔
  */
 export function useLabAudio() {
