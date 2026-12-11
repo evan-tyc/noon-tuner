@@ -2,6 +2,9 @@
 
 > 每天中午都不知道吃什麼？這不是傳統的轉盤或餐廳清單，而是一台專治上班族選擇困難症的**暖調實體午餐調頻機**。
 
+- **線上展示**：https://evan-tyc.github.io/noon-tuner/
+- **專案倉庫**：https://github.com/evan-tyc/noon-tuner
+
 ---
 
 ## 專案簡介
@@ -12,7 +15,7 @@
 
 ---
 
-## 核心特色與玩法說明
+## 核心特色與操作體驗
 
 1. **3 秒看懂的無清單調頻機**：打開網頁無需教學，上方直白點明任務，直接點選檔位或拖動滑軌即可決定午餐。
 2. **雙軌直覺操控（點擊檔位 ＋ 刻度滑軌）**：
@@ -36,6 +39,56 @@
 | **GSAP** | 食物插畫切換彈跳、出餐震動時間軸與小票滑出動畫 |
 | **Web Audio API** | 瀏覽器原生程式合成滑軌喀噠聲與蒸氣提示音 |
 | **GitHub Actions + Pages** | 自動化建置與靜態網頁部署 |
+
+---
+
+## 如何用 Skill 新增與管理午餐菜單
+
+為了讓網頁前端維持純粹的無清單體驗，本專案內建專屬 AI Skill：**`lunch-reagent-curator`**（位於 [SKILL.md](.agents/skills/lunch-reagent-curator/SKILL.md)），用自然語言對話即可自動校準座標、撰寫風味評語並驗證資料格式。
+
+### 1. 觸發方式
+- 在支援 `.agents/skills/` 的 AI 開發環境中開啟本專案，直接以自然語言說出想新增或調整的午餐項目即可自動啟用。
+- 若使用其他 AI 輔助工具，可直接附上 `.agents/skills/lunch-reagent-curator/SKILL.md` 與 `src/data/meals.js` 進行對話。
+
+### 2. 常見提問範例
+
+- **新增單道餐點**（提供菜名、步行距離感受、口味與價位）：
+  > 「幫我把『阿婆古早味控肉飯，走路 5 分鐘、偏油膩、95 元』加入午食調頻機菜單。」
+- **批次匯入多道餐點**：
+  > 「幫我一次新增這三道午餐：1. 巷口鮮蝦水餃 10 顆 85 元；2. 外送泰式綠咖哩雞飯 175 元；3. 超商和風蕎麥冷麵 79 元。」
+- **調整既有菜色或文案**：
+  > 「幫我把 `meal-04` 的價位區間更新為 NT$ 165–195，並微調它的荷包防線分數與吐槽評語。」
+
+### 3. 三維度校準對照（`0–100`）
+
+| 維度欄位 | 低區間（`0–33`） | 中區間（`34–66`） | 高區間（`67–100`） |
+| :--- | :--- | :--- | :--- |
+| `inertia`（想走多遠） | 願意散步（步行 10 分鐘以上） | 附近就好（步行 3–8 分鐘） | 足不出戶（樓下超商或外送） |
+| `lipid`（想吃多罪惡） | 清淡贖罪（輕食／水煮／清湯） | 家常均衡（便當／湯麵／鍋貼） | 爆卡放縱（炸物／漢堡／濃湯） |
+| `budget`（荷包防線） | 銅板求生（NT$ 110 以下） | 百元合理（NT$ 111–210） | 發薪放縱（NT$ 211 以上） |
+
+### 4. 驗證與更新上線
+
+完成菜單修改後，依序執行驗證與打包即可確保無誤；若推送至 `main` 分支，GitHub Actions 會自動更新線上網站：
+
+```bash
+# 1. 驗證必填欄位、ID 唯一性、數值範圍與三維度覆蓋分佈
+node .agents/skills/lunch-reagent-curator/scripts/validate-meals.mjs
+
+# 2. 驗證前端正式建置
+npm run build
+```
+
+> **公開倉庫提醒**：若將客製化菜單推送至公開的 GitHub 倉庫，請使用公開店名或料理原型（如「巷口肉燥乾麵」），避免寫入公司內部樓層、私人地址或個人敏感資訊。
+
+---
+
+## 主題換膚與滑軌客製
+
+本專案採用單一真相來源（Single Source of Truth）設計，若想調整視覺或參數，只需修改單一設定檔：
+
+- **全站換膚**：所有表面色票、文字階調、強調色與 SVG 插畫色彩皆集中於 `src/style.css` 的 `:root` 語意變數（`--surface-*`、`--accent-*`、`--wood-*` 等），修改色碼即可讓 Vue 元件、SVG 與 Canvas 波形同步換色。
+- **調整滑軌文案或檔位**：滑軌標題、浮水印與三段快選按鈕集中於 `src/data/labConfig.js`。
 
 ---
 
@@ -73,21 +126,6 @@
 
 ---
 
-## 課後維護與快速迭代指南
-
-本專案採用「單一真相來源」設計，課程結束後只需修改對應的單一檔案即可安全迭代：
-
-1. **一鍵全站換膚**：所有表面、文字、強調色與插畫顏色皆集中於 `src/style.css` 的 `:root` 語意變數（`--surface-*`、`--accent-*` 等），修改色碼即可讓 Vue 元件、SVG 與 Canvas 同步換色。
-2. **調整滑軌文案或新增維度**：滑軌標題、浮水印與三段快選按鈕皆集中於 `src/data/labConfig.js`，不需修改 UI 模板結構。
-3. **擴充餐廳與菜色（專屬 Skill：`lunch-reagent-curator`）**：
-   - 位置：[SKILL.md](.agents/skills/lunch-reagent-curator/SKILL.md)
-   - 只要對 AI 說出想加入的辦公室周邊餐點，AI 就會依量尺校準三維座標並寫入 `src/data/meals.js`，再執行驗證腳本確認格式無誤：
-   ```bash
-   node .agents/skills/lunch-reagent-curator/scripts/validate-meals.mjs
-   ```
-
----
-
 ## 本機啟動與建置
 
 確認環境已安裝 Node.js（建議 v20 以上）後執行：
@@ -105,18 +143,6 @@ npm run build
 
 ---
 
-## GitHub Pages 部署與線上展示
+## 自動部署流程
 
-- **線上展示網址**：https://evan-tyc.github.io/noon-tuner/
-- **專案倉庫網址**：https://github.com/evan-tyc/noon-tuner
-
-本專案透過 `.github/workflows/deploy.yml` 自動於每次推送至 `main` 分支時建置 `dist/` 並部署至 GitHub Pages（`vite.config.js` 設定 `base: './'` 相容子路徑）。
-
----
-
-## 開發里程碑
-
-- [x] **階段 1｜地基與規範**：建立規格書、`AGENTS.md`、`README.md`、Vue 3 + Tailwind v4 + GSAP 骨架與 GitHub Pages 部署設定
-- [x] **階段 2｜核心儀表與互動**：建立 24 道台灣上班族餐點圖鑑與核心運算
-- [x] **階段 3｜儀式動畫、音效與報告單**：串接 GSAP 出餐時間軸、機械音效與 Google Maps 跳轉
-- [x] **階段 4｜專屬 Skill、品牌升級與上架整備**：設計 `lunch-reagent-curator` Skill、重塑暖調實體「午食調頻機（NOON-TUNER）」、統一語意變數、支援手機 `100dvh` 並完成上架前檢核
+本專案於 `vite.config.js` 設定 `base: './'` 相容靜態子路徑，並透過 `.github/workflows/deploy.yml` 於每次推送至 `main` 分支時自動建置 `dist/` 並部署至 GitHub Pages。

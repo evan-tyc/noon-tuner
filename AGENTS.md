@@ -1,6 +1,6 @@
 # AGENTS.md — 午食調頻機（NOON-TUNER）AI 協作守則
 
-本文件規範所有參與「午食調頻機（NOON-TUNER）」開發與維護的 AI 代理與協作者，確保程式碼品質、視覺風格、可維護性與作業交付標準一致。
+本文件規範所有參與「午食調頻機（NOON-TUNER）」開發與維護的 AI 代理與協作者，確保程式碼品質、視覺風格、可維護性與專案交付品質一致。
 
 ---
 
@@ -61,6 +61,7 @@
 - 禁止使用 `v-html` 渲染任何動態或外部字串，防止 XSS 風險。
 - 開啟 Google Maps 搜尋連結時，料理關鍵字必須經過 `encodeURIComponent()` 編碼，並加上 `rel="noopener noreferrer"`。
 - 餐點資料集中於 `src/data/meals.js`，每筆資料須包含完整結構：`id`、`name`、`inertia`、`lipid`、`budget`、`priceLabel`、`comment`、`sleepRisk`、`mapQuery`。
+- 公開倉庫中不在 `src/data/meals.js` 寫入個人隱私、公司內部機密地址或未經授權之商業資訊。
 - 不在前端程式碼中寫入任何機密金鑰或環境憑證。
 
 ---
