@@ -15,12 +15,14 @@ const props = defineProps({
 })
 
 const svgRef = ref(null)
+const dishGroupRef = ref(null)
 const bgRef = ref(null)
 const baseRef = ref(null)
 const rimRef = ref(null)
 const top1Ref = ref(null)
 const top2Ref = ref(null)
 const top3Ref = ref(null)
+const discountTagRef = ref(null)
 const sparkleGroupRef = ref(null)
 const sparkleRefs = ref([])
 
@@ -99,15 +101,69 @@ function scrubToLipid(val) {
   })
 }
 
-function syncSparkles(tier) {
+function syncBudgetVisuals(tier) {
   if (!sparkleGroupRef.value) return
   if (sparkleTween) {
     sparkleTween.kill()
     sparkleTween = null
   }
-  const targets = sparkleRefs.value.filter(Boolean)
+  const sparkleTargets = sparkleRefs.value.filter(Boolean)
+
+  if (dishGroupRef.value) {
+    if (tier === 'broke') {
+      gsap.to(dishGroupRef.value, {
+        filter: 'grayscale(0.88) contrast(0.92) brightness(0.9)',
+        scale: 0.95,
+        duration: 0.28,
+        transformOrigin: '50% 50%',
+        overwrite: 'auto',
+      })
+    } else if (tier === 'rich') {
+      gsap.to(dishGroupRef.value, {
+        filter: 'grayscale(0) contrast(1.06) brightness(1.05)',
+        scale: 1.04,
+        duration: 0.28,
+        transformOrigin: '50% 50%',
+        overwrite: 'auto',
+      })
+    } else {
+      gsap.to(dishGroupRef.value, {
+        filter: 'grayscale(0) contrast(1) brightness(1)',
+        scale: 1,
+        duration: 0.24,
+        transformOrigin: '50% 50%',
+        overwrite: 'auto',
+      })
+    }
+  }
+
+  if (discountTagRef.value) {
+    if (tier === 'broke') {
+      gsap.fromTo(
+        discountTagRef.value,
+        { scale: 1.5, opacity: 0, rotation: -22 },
+        {
+          scale: 1,
+          opacity: 1,
+          rotation: -10,
+          duration: 0.3,
+          ease: 'back.out(2)',
+          transformOrigin: '50% 50%',
+          overwrite: 'auto',
+        }
+      )
+    } else {
+      gsap.to(discountTagRef.value, {
+        scale: 0.5,
+        opacity: 0,
+        duration: 0.16,
+        overwrite: 'auto',
+      })
+    }
+  }
+
   if (tier === 'rich') {
-    gsap.to(targets, {
+    gsap.to(sparkleTargets, {
       opacity: 1,
       scale: 1,
       duration: 0.32,
@@ -115,7 +171,7 @@ function syncSparkles(tier) {
       ease: 'back.out(2)',
       overwrite: 'auto',
     })
-    sparkleTween = gsap.to(targets, {
+    sparkleTween = gsap.to(sparkleTargets, {
       rotation: 360,
       duration: 4.5,
       repeat: -1,
@@ -123,7 +179,7 @@ function syncSparkles(tier) {
       transformOrigin: '50% 50%',
     })
   } else {
-    gsap.to(targets, {
+    gsap.to(sparkleTargets, {
       opacity: 0,
       scale: 0,
       duration: 0.2,
@@ -142,7 +198,7 @@ watch(
 watch(
   () => props.budgetTier,
   (tier) => {
-    syncSparkles(tier)
+    syncBudgetVisuals(tier)
   }
 )
 
@@ -184,7 +240,10 @@ onMounted(() => {
     morphTimeline.progress(Math.min(1, Math.max(0, props.lipid / 100)))
 
     gsap.set(sparkleRefs.value.filter(Boolean), { opacity: 0, scale: 0, transformOrigin: '50% 50%' })
-    syncSparkles(props.budgetTier)
+    if (discountTagRef.value) {
+      gsap.set(discountTagRef.value, { opacity: 0, scale: 0.5, transformOrigin: '50% 50%' })
+    }
+    syncBudgetVisuals(props.budgetTier)
   }, svgRef.value)
 })
 
@@ -208,12 +267,38 @@ onUnmounted(() => {
     class="h-full w-full"
     aria-hidden="true"
   >
-    <path ref="bgRef" :d="STAGES.healthy.bg" fill-opacity="0.9" />
-    <path ref="baseRef" :d="STAGES.healthy.base" stroke-width="3.8" stroke-linejoin="round" />
-    <path ref="rimRef" :d="STAGES.healthy.rim" stroke-width="3.2" stroke-linejoin="round" />
-    <path ref="top1Ref" :d="STAGES.healthy.top1" stroke-width="3" stroke-linejoin="round" />
-    <path ref="top2Ref" :d="STAGES.healthy.top2" stroke-width="3" stroke-linejoin="round" />
-    <path ref="top3Ref" :d="STAGES.healthy.top3" stroke-width="3" stroke-linejoin="round" />
+    <g ref="dishGroupRef">
+      <path ref="bgRef" :d="STAGES.healthy.bg" fill-opacity="0.9" />
+      <path ref="baseRef" :d="STAGES.healthy.base" stroke-width="3.8" stroke-linejoin="round" />
+      <path ref="rimRef" :d="STAGES.healthy.rim" stroke-width="3.2" stroke-linejoin="round" />
+      <path ref="top1Ref" :d="STAGES.healthy.top1" stroke-width="3" stroke-linejoin="round" />
+      <path ref="top2Ref" :d="STAGES.healthy.top2" stroke-width="3" stroke-linejoin="round" />
+      <path ref="top3Ref" :d="STAGES.healthy.top3" stroke-width="3" stroke-linejoin="round" />
+    </g>
+
+    <!-- 月底吃土區間「月底 65 折」復古特價貼紙 -->
+    <g ref="discountTagRef" transform="translate(92, 86)">
+      <rect
+        x="0"
+        y="0"
+        width="76"
+        height="28"
+        rx="5"
+        fill="var(--accent-primary)"
+        stroke="var(--accent-warm)"
+        stroke-width="2"
+      />
+      <text
+        x="38"
+        y="18.5"
+        text-anchor="middle"
+        font-size="12"
+        font-weight="900"
+        fill="var(--ink-on-accent)"
+      >
+        月底 65 折
+      </text>
+    </g>
 
     <!-- 發薪豪華區間金芒星輝 -->
     <g ref="sparkleGroupRef">

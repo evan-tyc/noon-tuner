@@ -139,10 +139,67 @@ export function useLabAudio() {
     }
   }
 
+  function playBrokeBeep() {
+    const ctx = ensureContext()
+    if (!ctx) return
+
+    try {
+      const now = ctx.currentTime
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(660, now)
+      osc.frequency.linearRampToValueAtTime(520, now + 0.22)
+
+      gain.gain.setValueAtTime(0.001, now)
+      gain.gain.linearRampToValueAtTime(0.06, now + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24)
+
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now)
+      osc.stop(now + 0.25)
+    } catch {
+      // 忽略受限環境之音效播放錯誤
+    }
+  }
+
+  function playPaydayChime() {
+    const ctx = ensureContext()
+    if (!ctx) return
+
+    try {
+      const now = ctx.currentTime
+      const notes = [1318.51, 1760]
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        const startAt = now + idx * 0.085
+
+        osc.type = 'triangle'
+        osc.frequency.setValueAtTime(freq, startAt)
+
+        gain.gain.setValueAtTime(0.001, startAt)
+        gain.gain.linearRampToValueAtTime(0.075, startAt + 0.015)
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.25)
+
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(startAt)
+        osc.stop(startAt + 0.26)
+      })
+    } catch {
+      // 忽略受限環境之音效播放錯誤
+    }
+  }
+
   return {
     isMuted,
     toggleMute,
     playKnobClick,
     playCrystallizeSound,
+    playBrokeBeep,
+    playPaydayChime,
   }
 }

@@ -24,4 +24,4 @@ CustomWiggle.create('machineShake', {
   type: 'easeOut',
 })
 
-export { gsap, Draggable }
+export { gsap, Draggable, InertiaPlugin }

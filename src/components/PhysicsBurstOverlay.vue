@@ -7,12 +7,16 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  burstMode: {
+    type: String,
+    default: 'food',
+  },
 })
 
 const containerRef = ref(null)
 const particleRefs = ref([])
 
-const PARTICLES = [
+const FOOD_PARTICLES = [
   { shape: 'square', colorVar: '--accent-warm', size: 12 },
   { shape: 'circle', colorVar: '--accent-primary', size: 11 },
   { shape: 'pill', colorVar: '--accent-fresh', size: 13 },
@@ -33,6 +37,12 @@ const PARTICLES = [
   { shape: 'circle', colorVar: '--accent-warm', size: 10 },
 ]
 
+const COIN_PARTICLES = Array.from({ length: 16 }, (_, idx) => ({
+  shape: 'coin',
+  colorVar: idx % 3 === 0 ? '--knob-cap-top' : '--accent-warm',
+  size: 13 + (idx % 3) * 2,
+}))
+
 let ctx = null
 
 function setParticleRef(el, idx) {
@@ -42,44 +52,49 @@ function setParticleRef(el, idx) {
 }
 
 function triggerBurst() {
-  if (!containerRef.value || particleRefs.value.length === 0) return
+  if (!containerRef.value) return
 
   if (ctx) {
     ctx.revert()
   }
 
+  const isCoins = props.burstMode === 'coins'
+  const count = isCoins ? COIN_PARTICLES.length : FOOD_PARTICLES.length
+
   ctx = gsap.context(() => {
     const startX = window.innerWidth * 0.5
-    const startY = window.innerHeight * 0.42
+    const startY = window.innerHeight * (isCoins ? 0.28 : 0.42)
 
-    particleRefs.value.forEach((el, idx) => {
-      if (!el) return
-      const angle = gsap.utils.random(-145, -35)
-      const velocity = gsap.utils.random(280, 560)
-      const spin = gsap.utils.random(-360, 360)
+    for (let idx = 0; idx < count; idx += 1) {
+      const el = particleRefs.value[idx]
+      if (!el) continue
+
+      const angle = isCoins ? gsap.utils.random(-150, -30) : gsap.utils.random(-145, -35)
+      const velocity = isCoins ? gsap.utils.random(240, 480) : gsap.utils.random(280, 560)
+      const spin = isCoins ? gsap.utils.random(180, 540) : gsap.utils.random(-360, 360)
 
       gsap.set(el, {
-        x: startX + gsap.utils.random(-28, 28),
+        x: startX + gsap.utils.random(isCoins ? -85 : -28, isCoins ? 85 : 28),
         y: startY + gsap.utils.random(-12, 12),
-        scale: gsap.utils.random(0.8, 1.25),
+        scale: gsap.utils.random(0.85, 1.2),
         rotation: gsap.utils.random(0, 180),
         opacity: 1,
       })
 
       gsap.to(el, {
-        duration: 1.05,
+        duration: isCoins ? 0.95 : 1.05,
         physics2D: {
           velocity,
           angle,
-          gravity: 980,
-          friction: 0.03,
+          gravity: isCoins ? 1050 : 980,
+          friction: 0.025,
         },
         rotation: `+=${spin}`,
         opacity: 0,
         ease: 'power1.in',
-        delay: (idx % 4) * 0.025,
+        delay: (idx % 4) * 0.02,
       })
-    })
+    }
   }, containerRef.value)
 }
 
@@ -108,14 +123,14 @@ onUnmounted(() => {
     aria-hidden="true"
   >
     <span
-      v-for="(item, idx) in PARTICLES"
-      :key="idx"
+      v-for="(item, idx) in burstMode === 'coins' ? COIN_PARTICLES : FOOD_PARTICLES"
+      :key="`${burstMode}-${idx}`"
       :ref="(el) => setParticleRef(el, idx)"
-      class="absolute left-0 top-0 opacity-0 border border-[var(--border-hardware)]"
+      class="absolute left-0 top-0 opacity-0 border"
       :class="{
-        'rounded-xs': item.shape === 'square',
-        'rounded-full': item.shape === 'circle' || item.shape === 'pill',
-        'rounded-full': item.shape === 'strip',
+        'rounded-xs border-[var(--border-hardware)]': item.shape === 'square',
+        'rounded-full border-[var(--border-hardware)]': item.shape === 'circle' || item.shape === 'pill' || item.shape === 'strip',
+        'rounded-full border-2 border-[var(--wood-dark)] shadow-[inset_0_0_0_2px_var(--wood-light)]': item.shape === 'coin',
       }"
       :style="{
         width:

@@ -136,7 +136,11 @@ onMounted(() => {
       type: 'x',
       bounds: { minX: 0, maxX },
       inertia: true,
-      edgeResistance: 0.85,
+      throwResistance: 6500,
+      maxDuration: 0.32,
+      minDuration: 0.1,
+      overshootTolerance: 0,
+      edgeResistance: 1,
       allowNativeTouchScrolling: false,
       onPress() {
         isDragging = true

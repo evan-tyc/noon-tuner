@@ -16,8 +16,10 @@ const flashRef = ref(null)
 const currentMeal = ref(null)
 const showReport = ref(false)
 const burstCount = ref(0)
+const burstMode = ref('food')
 
-const { isMuted, toggleMute, playKnobClick, playCrystallizeSound } = useLabAudio()
+const { isMuted, toggleMute, playKnobClick, playCrystallizeSound, playBrokeBeep, playPaydayChime } =
+  useLabAudio()
 const { isServing, runServeCeremony } = useServeCeremony({ chassisRef, flashRef })
 const craving = computed(() => analyzeCraving(params))
 
@@ -50,7 +52,18 @@ function handleCloseReport() {
 }
 
 function handleBurst() {
+  burstMode.value = 'food'
   burstCount.value += 1
+}
+
+function handleBudgetTierChange(tier) {
+  if (tier === 'rich') {
+    playPaydayChime()
+    burstMode.value = 'coins'
+    burstCount.value += 1
+  } else if (tier === 'broke') {
+    playBrokeBeep()
+  }
 }
 </script>
 
@@ -138,6 +151,7 @@ function handleBurst() {
           :budget="params.budget"
           :craving="craving"
           :is-crystallizing="isServing"
+          @budget-tier-change="handleBudgetTierChange"
         />
 
         <!-- 三條實體慣性滑軌（由設定檔動態生成） -->
@@ -178,6 +192,6 @@ function handleBurst() {
       @burst="handleBurst"
     />
 
-    <PhysicsBurstOverlay :burst-key="burstCount" />
+    <PhysicsBurstOverlay :burst-key="burstCount" :burst-mode="burstMode" />
   </main>
 </template>

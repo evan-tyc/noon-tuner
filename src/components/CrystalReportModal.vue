@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Draggable, gsap } from '../utils/gsapSetup.js'
+import { Draggable, InertiaPlugin, gsap } from '../utils/gsapSetup.js'
 
 const props = defineProps({
   meal: {
@@ -45,6 +45,9 @@ function cleanupPeek() {
 }
 
 function cleanupTicket() {
+  if (ticketRef.value) {
+    InertiaPlugin.untrack(ticketRef.value)
+  }
   if (ticketCtx) {
     ticketCtx.revert()
     ticketCtx = null
@@ -115,35 +118,22 @@ async function setupRevealedTicket() {
 
     Draggable.create(ticketRef.value, {
       type: 'x',
-      inertia: true,
       dragClickables: false,
-      edgeResistance: 0.7,
+      edgeResistance: 0.5,
       onDrag() {
         gsap.set(ticketRef.value, { rotation: this.x * 0.04 })
       },
-      onThrowUpdate() {
-        gsap.set(ticketRef.value, { rotation: this.x * 0.04 })
-      },
       onDragEnd() {
-        if (!this.isThrowing && Math.abs(this.x) <= 105) {
-          gsap.to(ticketRef.value, {
-            x: 0,
-            rotation: 0,
-            duration: 0.4,
-            ease: 'elastic.out(1, 0.55)',
-          })
-        }
-      },
-      onThrowComplete() {
         if (isFlingingOut) return
-        if (Math.abs(this.x) > 105) {
+        const vx = InertiaPlugin.getVelocity(ticketRef.value, 'x') || 0
+        if (Math.abs(this.x) > 90 || Math.abs(vx) > 480) {
           isFlingingOut = true
-          const dir = this.x >= 0 ? 1 : -1
+          const dir = (Math.abs(this.x) > 20 ? this.x : vx) >= 0 ? 1 : -1
           gsap.to(ticketRef.value, {
             x: dir * 420,
             rotation: dir * 18,
             opacity: 0,
-            duration: 0.24,
+            duration: 0.2,
             ease: 'power2.in',
             onComplete: () => {
               emit('retry')
@@ -153,12 +143,14 @@ async function setupRevealedTicket() {
           gsap.to(ticketRef.value, {
             x: 0,
             rotation: 0,
-            duration: 0.4,
-            ease: 'elastic.out(1, 0.55)',
+            duration: 0.3,
+            ease: 'back.out(1.6)',
+            overwrite: 'auto',
           })
         }
       },
     })
+    InertiaPlugin.track(ticketRef.value, 'x')
   }, modalRootRef.value)
 }
 

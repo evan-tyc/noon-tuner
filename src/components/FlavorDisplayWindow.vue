@@ -27,6 +27,8 @@ const props = defineProps({
   },
 })
 
+const emit = defineEmits(['budget-tier-change'])
+
 const displayRootRef = ref(null)
 const canvasRef = ref(null)
 const waveBoxRef = ref(null)
@@ -187,8 +189,11 @@ watch(
 
 watch(
   () => props.craving.budgetTier,
-  (tier) => {
+  (tier, prevTier) => {
     syncTierAura(tier)
+    if (tier !== prevTier) {
+      emit('budget-tier-change', tier)
+    }
   }
 )
 
@@ -220,9 +225,12 @@ function drawFrame() {
 
   const bgColor = readThemeColor('--surface-wave-bg', '#12100e')
   const warmColor = readThemeColor('--accent-warm', '#f2b705')
+  const brokeColor = readThemeColor('--accent-primary', '#e84e1b')
   const waveColor = props.isCrystallizing
     ? warmColor
-    : readThemeColor(props.craving.accentToken, '#e84e1b')
+    : props.craving.budgetTier === 'broke'
+      ? brokeColor
+      : readThemeColor(props.craving.accentToken, '#e84e1b')
 
   canvasCtx.clearRect(0, 0, w, h)
   canvasCtx.fillStyle = bgColor
@@ -234,6 +242,35 @@ function drawFrame() {
   canvasCtx.moveTo(0, midY)
   canvasCtx.lineTo(w, midY)
   canvasCtx.stroke()
+
+  // 月底吃土區間：切換為垂死心電圖（EKG）波形
+  if (props.craving.budgetTier === 'broke' && !props.isCrystallizing) {
+    phase += 0.045
+    canvasCtx.save()
+    canvasCtx.strokeStyle = brokeColor
+    canvasCtx.shadowColor = brokeColor
+    canvasCtx.shadowBlur = 8
+    canvasCtx.lineWidth = 2.2
+    canvasCtx.beginPath()
+    const cycle = 92
+    const scrollPx = (phase * 38) % cycle
+    for (let x = 0; x <= w; x += 2) {
+      const local = (x + scrollPx) % cycle
+      let offset = 0
+      if (local > 24 && local <= 30) offset = -4
+      else if (local > 30 && local <= 36) offset = 5
+      else if (local > 36 && local <= 41) offset = -(h * 0.34)
+      else if (local > 41 && local <= 46) offset = h * 0.22
+      else if (local > 46 && local <= 52) offset = -3
+      const y = midY + offset
+      if (x === 0) canvasCtx.moveTo(x, y)
+      else canvasCtx.lineTo(x, y)
+    }
+    canvasCtx.stroke()
+    canvasCtx.restore()
+    rafId = requestAnimationFrame(drawFrame)
+    return
+  }
 
   const freq = 1.5 + (props.inertia / 100) * 3.1
   const amp = 7 + (props.lipid / 100) * (h * 0.28) + (props.isCrystallizing ? 6 : 0)
