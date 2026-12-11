@@ -186,27 +186,27 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="rounded-xl border-2 border-[var(--border-hardware)] bg-[var(--surface-plate)] p-2.5 sm:p-3.5"
+    class="rounded-xl border-2 border-[var(--border-hardware)] bg-[var(--surface-plate)] p-2 sm:p-3.5"
   >
-    <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-      <div class="flex items-center gap-2">
+    <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <span
-          class="rounded bg-[var(--ink-primary)] px-1.5 py-0.5 font-mono-tech text-xs font-bold text-[var(--surface-desk)]"
+          class="shrink-0 rounded bg-[var(--ink-primary)] px-1.5 py-0.5 font-mono-tech text-xs font-bold text-[var(--surface-desk)]"
         >
           {{ config.indexLabel }}
         </span>
-        <span class="text-sm sm:text-base font-black tracking-wide text-[var(--ink-primary)]">
+        <span class="truncate text-sm sm:text-base font-black tracking-wide text-[var(--ink-primary)]">
           {{ config.title }}
         </span>
       </div>
 
       <!-- 一鍵直覺點選檔位 -->
-      <div class="flex flex-wrap gap-1 sm:gap-1.5">
+      <div class="flex shrink-0 gap-1 sm:gap-1.5">
         <button
           v-for="(preset, idx) in config.presets"
           :key="preset.label"
           type="button"
-          class="cursor-pointer rounded border border-[var(--border-hardware)] px-2 py-0.5 sm:px-2.5 sm:py-1 text-xs font-bold transition-colors"
+          class="cursor-pointer whitespace-nowrap rounded border border-[var(--border-hardware)] px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-xs font-bold transition-colors"
           :style="{
             backgroundColor:
               idx === activePresetIndex ? 'var(--accent-primary)' : 'var(--surface-desk)',

@@ -355,7 +355,7 @@ onUnmounted(() => {
           </span>
 
           <!-- 03 荷包防線專屬：跳錶計價器 ＋ 彈性銅板疊疊樂 ＋ 月底警報 -->
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1 sm:gap-1.5">
             <span
               v-if="craving.budgetTier === 'broke'"
               ref="alertRef"
@@ -363,7 +363,7 @@ onUnmounted(() => {
             >
               月底警報
             </span>
-            <div class="flex items-center gap-0.5" aria-hidden="true">
+            <div class="hidden sm:flex items-center gap-0.5" aria-hidden="true">
               <span
                 v-for="idx in 5"
                 :key="idx"
