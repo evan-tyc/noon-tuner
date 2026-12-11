@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { gsap } from '../utils/gsapSetup.js'
-import { readThemeColor } from '../utils/themeTokens.js'
+import { readThemePalette } from '../utils/themeTokens.js'
 
 const props = defineProps({
   lipid: {
@@ -77,115 +77,106 @@ function setSparkleRef(el, idx) {
   if (el) sparkleRefs.value[idx] = el
 }
 
-function buildPalette() {
-  return {
-    fresh: readThemeColor('--accent-fresh', '#5b8a4e'),
-    warm: readThemeColor('--accent-warm', '#f2b705'),
-    primary: readThemeColor('--accent-primary', '#e84e1b'),
-    woodMid: readThemeColor('--wood-mid', '#7a5230'),
-    woodDark: readThemeColor('--wood-dark', '#58381d'),
-    inkLight: readThemeColor('--ink-on-dark', '#faf5ea'),
-    displayDark: readThemeColor('--surface-display', '#181614'),
-    chassis: readThemeColor('--surface-chassis', '#e7e2d8'),
-  }
-}
-
 function scrubToLipid(val) {
-  if (!morphTimeline) return
+  if (!morphTimeline || !ctx) return
   const targetProgress = Math.min(1, Math.max(0, val / 100))
-  gsap.to(morphTimeline, {
-    progress: targetProgress,
-    duration: 0.14,
-    ease: 'power2.out',
-    overwrite: 'auto',
+  ctx.add(() => {
+    gsap.to(morphTimeline, {
+      progress: targetProgress,
+      duration: 0.14,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    })
   })
 }
 
 function syncBudgetVisuals(tier) {
-  if (!sparkleGroupRef.value) return
+  if (!sparkleGroupRef.value || !ctx) return
   if (sparkleTween) {
     sparkleTween.kill()
     sparkleTween = null
   }
   const sparkleTargets = sparkleRefs.value.filter(Boolean)
 
-  if (dishGroupRef.value) {
-    if (tier === 'broke') {
-      gsap.to(dishGroupRef.value, {
-        filter: 'grayscale(0.88) contrast(0.92) brightness(0.9)',
-        scale: 0.95,
-        duration: 0.28,
-        transformOrigin: '50% 50%',
-        overwrite: 'auto',
-      })
-    } else if (tier === 'rich') {
-      gsap.to(dishGroupRef.value, {
-        filter: 'grayscale(0) contrast(1.06) brightness(1.05)',
-        scale: 1.04,
-        duration: 0.28,
-        transformOrigin: '50% 50%',
-        overwrite: 'auto',
-      })
-    } else {
-      gsap.to(dishGroupRef.value, {
-        filter: 'grayscale(0) contrast(1) brightness(1)',
-        scale: 1,
-        duration: 0.24,
-        transformOrigin: '50% 50%',
-        overwrite: 'auto',
-      })
-    }
-  }
-
-  if (discountTagRef.value) {
-    if (tier === 'broke') {
-      gsap.fromTo(
-        discountTagRef.value,
-        { scale: 1.5, opacity: 0, rotation: -22 },
-        {
-          scale: 1,
-          opacity: 1,
-          rotation: -10,
-          duration: 0.3,
-          ease: 'back.out(2)',
+  ctx.add(() => {
+    if (dishGroupRef.value) {
+      if (tier === 'broke') {
+        gsap.to(dishGroupRef.value, {
+          filter: 'grayscale(0.88) contrast(0.92) brightness(0.9)',
+          scale: 0.95,
+          duration: 0.28,
           transformOrigin: '50% 50%',
           overwrite: 'auto',
-        }
-      )
+        })
+      } else if (tier === 'rich') {
+        gsap.to(dishGroupRef.value, {
+          filter: 'grayscale(0) contrast(1.06) brightness(1.05)',
+          scale: 1.04,
+          duration: 0.28,
+          transformOrigin: '50% 50%',
+          overwrite: 'auto',
+        })
+      } else {
+        gsap.to(dishGroupRef.value, {
+          filter: 'grayscale(0) contrast(1) brightness(1)',
+          scale: 1,
+          duration: 0.24,
+          transformOrigin: '50% 50%',
+          overwrite: 'auto',
+        })
+      }
+    }
+
+    if (discountTagRef.value) {
+      if (tier === 'broke') {
+        gsap.fromTo(
+          discountTagRef.value,
+          { scale: 1.5, opacity: 0, rotation: -22 },
+          {
+            scale: 1,
+            opacity: 1,
+            rotation: -10,
+            duration: 0.3,
+            ease: 'back.out(2)',
+            transformOrigin: '50% 50%',
+            overwrite: 'auto',
+          }
+        )
+      } else {
+        gsap.to(discountTagRef.value, {
+          scale: 0.5,
+          opacity: 0,
+          duration: 0.16,
+          overwrite: 'auto',
+        })
+      }
+    }
+
+    if (tier === 'rich') {
+      gsap.to(sparkleTargets, {
+        opacity: 1,
+        scale: 1,
+        duration: 0.32,
+        stagger: 0.06,
+        ease: 'back.out(2)',
+        overwrite: 'auto',
+      })
+      sparkleTween = gsap.to(sparkleTargets, {
+        rotation: 360,
+        duration: 4.5,
+        repeat: -1,
+        ease: 'none',
+        transformOrigin: '50% 50%',
+      })
     } else {
-      gsap.to(discountTagRef.value, {
-        scale: 0.5,
+      gsap.to(sparkleTargets, {
         opacity: 0,
-        duration: 0.16,
+        scale: 0,
+        duration: 0.2,
         overwrite: 'auto',
       })
     }
-  }
-
-  if (tier === 'rich') {
-    gsap.to(sparkleTargets, {
-      opacity: 1,
-      scale: 1,
-      duration: 0.32,
-      stagger: 0.06,
-      ease: 'back.out(2)',
-      overwrite: 'auto',
-    })
-    sparkleTween = gsap.to(sparkleTargets, {
-      rotation: 360,
-      duration: 4.5,
-      repeat: -1,
-      ease: 'none',
-      transformOrigin: '50% 50%',
-    })
-  } else {
-    gsap.to(sparkleTargets, {
-      opacity: 0,
-      scale: 0,
-      duration: 0.2,
-      overwrite: 'auto',
-    })
-  }
+  })
 }
 
 watch(
@@ -204,7 +195,7 @@ watch(
 
 onMounted(() => {
   ctx = gsap.context(() => {
-    const c = buildPalette()
+    const c = readThemePalette()
 
     gsap.set(bgRef.value, { fill: c.fresh })
     gsap.set(baseRef.value, { fill: c.inkLight, stroke: c.displayDark })

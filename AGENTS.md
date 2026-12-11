@@ -30,20 +30,20 @@
     ├── main.js                   # Vue 應用程式掛載入口
     ├── style.css                 # Tailwind v4 引入與全站語意設計變數（Single Source of Truth）
     ├── components/
-    │   ├── TactileSlider.vue     # Draggable + Inertia 毫米刻度慣性滑軌與檔位按鈕
-    │   ├── FlavorDisplayWindow.vue# 黑底風味顯示窗、ScrambleText 跳字與 Canvas 暖色波形
-    │   ├── FoodIllustration.vue  # 6 層對稱路徑 MorphSVG 連續食物漸變
-    │   ├── CrystalReportModal.vue# 半截輕拉出票、DrawSVG 蓋章與左右甩飛換菜小票
-    │   └── PhysicsBurstOverlay.vue# Physics2D 重力食材碎片噴發圖層
+    │   ├── TactileSlider.vue     # Draggable + Inertia 重油阻尼慣性滑軌與檔位按鈕
+    │   ├── FlavorDisplayWindow.vue# 黑底風味顯示窗、跳錶計價、ScrambleText 與 Canvas 波形
+    │   ├── FoodIllustration.vue  # 6 層對稱 MorphSVG 漸變、月底 65 折貼紙與金芒星輝
+    │   ├── CrystalReportModal.vue# 半截輕拉出票、DrawSVG 蓋章與瞬時速度甩飛換菜
+    │   └── PhysicsBurstOverlay.vue# Physics2D 重力食材碎片與撒金幣雙模式圖層
     ├── composables/
-    │   ├── useLabAudio.js        # Web Audio API 程式合成機械音效
+    │   ├── useLabAudio.js        # Web Audio API 機械、出餐與荷包跨區音效合成
     │   └── useServeCeremony.js   # CustomWiggle 出餐震動與充能閃光時間軸
     ├── data/
     │   ├── labConfig.js          # 滑軌與檔位設定單一來源
     │   └── meals.js              # 24 道精選台灣上班族餐點圖鑑與配對／感官函式
     └── utils/
         ├── gsapSetup.js          # GSAP 外掛集中註冊與 CustomWiggle 定義
-        └── themeTokens.js        # 供 Canvas 與 MorphSVG 即時讀取 CSS 語意變數的輔助函式
+        └── themeTokens.js        # 一次快取並讀取 CSS 語意變數（readThemePalette）
 ```
 
 ---
@@ -59,7 +59,7 @@
 
 ## 4. 程式碼、設計變數與安全性規範
 
-- **禁止寫死色碼（Single Source of Truth）**：所有視覺色票一律集中定義於 `src/style.css` 的 `:root` 語意變數（`--surface-*`、`--ink-*`、`--accent-*`、`--wood-*`、`--border-*`）。Vue 元件、SVG 插畫必須引用 `var(--...)`；Canvas JS 繪圖必須透過 `readThemeColor()` 讀取變數，不得在元件內散落硬編碼色碼。
+- **禁止寫死色碼（Single Source of Truth）**：所有視覺色票一律集中定義於 `src/style.css` 的 `:root` 語意變數（`--surface-*`、`--ink-*`、`--accent-*`、`--wood-*`、`--border-*`）。Vue 元件、SVG 插畫必須引用 `var(--...)`；Canvas 與 `MorphSVG` 腳本須透過 `readThemePalette()` 一次快取讀取變數，不得在元件內散落硬編碼色碼。
 - 一律使用 Vue 3 `<script setup>` 語法，保持單一職責與清晰資料流（Props 向下、Emits 向上）。
 - 禁止使用 `v-html` 渲染任何動態或外部字串，防止 XSS 風險。
 - 開啟 Google Maps 搜尋連結時，料理關鍵字必須經過 `encodeURIComponent()` 編碼，並加上 `rel="noopener noreferrer"`。

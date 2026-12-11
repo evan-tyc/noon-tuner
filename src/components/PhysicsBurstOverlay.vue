@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUpdate, onUnmounted, ref, watch } from 'vue'
 import { gsap } from '../utils/gsapSetup.js'
 
 const props = defineProps({
@@ -44,6 +44,10 @@ const COIN_PARTICLES = Array.from({ length: 16 }, (_, idx) => ({
 }))
 
 let ctx = null
+
+onBeforeUpdate(() => {
+  particleRefs.value = []
+})
 
 function setParticleRef(el, idx) {
   if (el) {

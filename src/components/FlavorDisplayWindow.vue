@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { gsap } from '../utils/gsapSetup.js'
 import FoodIllustration from './FoodIllustration.vue'
-import { readThemeColor } from '../utils/themeTokens.js'
+import { readThemePalette } from '../utils/themeTokens.js'
 
 const props = defineProps({
   inertia: {
@@ -10,10 +10,6 @@ const props = defineProps({
     required: true,
   },
   lipid: {
-    type: Number,
-    required: true,
-  },
-  budget: {
     type: Number,
     required: true,
   },
@@ -45,6 +41,7 @@ let ctx = null
 let rafId = null
 let resizeObserver = null
 let alertTween = null
+let palette = readThemePalette()
 let phase = 0
 let width = 260
 let height = 84
@@ -77,70 +74,75 @@ function scrambleElementText(el, nextText) {
 }
 
 function syncCoins(count) {
-  coinRefs.value.forEach((el, idx) => {
-    if (!el) return
-    if (idx < count) {
-      gsap.to(el, {
-        scale: 1,
-        y: 0,
-        opacity: 1,
-        duration: 0.28,
-        ease: 'back.out(2)',
-        overwrite: 'auto',
-      })
-    } else {
-      gsap.to(el, {
-        scale: 0.35,
-        y: -5,
-        opacity: 0.16,
-        duration: 0.18,
-        ease: 'power2.in',
-        overwrite: 'auto',
-      })
-    }
+  if (!ctx) return
+  ctx.add(() => {
+    coinRefs.value.forEach((el, idx) => {
+      if (!el) return
+      if (idx < count) {
+        gsap.to(el, {
+          scale: 1,
+          y: 0,
+          opacity: 1,
+          duration: 0.28,
+          ease: 'back.out(2)',
+          overwrite: 'auto',
+        })
+      } else {
+        gsap.to(el, {
+          scale: 0.35,
+          y: -5,
+          opacity: 0.16,
+          duration: 0.18,
+          ease: 'power2.in',
+          overwrite: 'auto',
+        })
+      }
+    })
   })
 }
 
 function syncTierAura(tier) {
-  if (!displayRootRef.value) return
+  if (!displayRootRef.value || !ctx) return
   if (alertTween) {
     alertTween.kill()
     alertTween = null
   }
 
-  const warmColor = readThemeColor('--accent-warm', '#f2b705')
-  const brokeColor = readThemeColor('--accent-primary', '#e84e1b')
-  const baseBorder = readThemeColor('--border-hardware', '#2a2520')
+  const warmColor = palette.warm
+  const brokeColor = palette.primary
+  const baseBorder = palette.borderHardware
 
-  if (tier === 'rich') {
-    gsap.to(displayRootRef.value, {
-      borderColor: warmColor,
-      boxShadow: `inset 0 4px 14px rgba(0,0,0,0.85), 0 0 18px color-mix(in srgb, ${warmColor} 35%, transparent)`,
-      duration: 0.35,
-      overwrite: 'auto',
-    })
-  } else if (tier === 'broke') {
-    gsap.to(displayRootRef.value, {
-      borderColor: brokeColor,
-      boxShadow: `inset 0 4px 14px rgba(0,0,0,0.85), 0 0 14px color-mix(in srgb, ${brokeColor} 30%, transparent)`,
-      duration: 0.3,
-      overwrite: 'auto',
-    })
-    if (alertRef.value) {
-      alertTween = gsap.fromTo(
-        alertRef.value,
-        { opacity: 0.55 },
-        { opacity: 1, duration: 0.55, repeat: -1, yoyo: true, ease: 'sine.inOut' }
-      )
+  ctx.add(() => {
+    if (tier === 'rich') {
+      gsap.to(displayRootRef.value, {
+        borderColor: warmColor,
+        boxShadow: `inset 0 4px 14px rgba(0,0,0,0.85), 0 0 18px color-mix(in srgb, ${warmColor} 35%, transparent)`,
+        duration: 0.35,
+        overwrite: 'auto',
+      })
+    } else if (tier === 'broke') {
+      gsap.to(displayRootRef.value, {
+        borderColor: brokeColor,
+        boxShadow: `inset 0 4px 14px rgba(0,0,0,0.85), 0 0 14px color-mix(in srgb, ${brokeColor} 30%, transparent)`,
+        duration: 0.3,
+        overwrite: 'auto',
+      })
+      if (alertRef.value) {
+        alertTween = gsap.fromTo(
+          alertRef.value,
+          { opacity: 0.55 },
+          { opacity: 1, duration: 0.55, repeat: -1, yoyo: true, ease: 'sine.inOut' }
+        )
+      }
+    } else {
+      gsap.to(displayRootRef.value, {
+        borderColor: baseBorder,
+        boxShadow: 'inset 0 4px 14px rgba(0,0,0,0.85)',
+        duration: 0.3,
+        overwrite: 'auto',
+      })
     }
-  } else {
-    gsap.to(displayRootRef.value, {
-      borderColor: baseBorder,
-      boxShadow: 'inset 0 4px 14px rgba(0,0,0,0.85)',
-      duration: 0.3,
-      overwrite: 'auto',
-    })
-  }
+  })
 }
 
 watch(
@@ -223,14 +225,14 @@ function drawFrame() {
   const h = height
   const midY = h / 2
 
-  const bgColor = readThemeColor('--surface-wave-bg', '#12100e')
-  const warmColor = readThemeColor('--accent-warm', '#f2b705')
-  const brokeColor = readThemeColor('--accent-primary', '#e84e1b')
+  const bgColor = palette.waveBg
+  const warmColor = palette.warm
+  const brokeColor = palette.primary
   const waveColor = props.isCrystallizing
     ? warmColor
     : props.craving.budgetTier === 'broke'
       ? brokeColor
-      : readThemeColor(props.craving.accentToken, '#e84e1b')
+      : palette.byToken[props.craving.accentToken] || warmColor
 
   canvasCtx.clearRect(0, 0, w, h)
   canvasCtx.fillStyle = bgColor
@@ -329,10 +331,10 @@ function drawFrame() {
 }
 
 onMounted(() => {
-  ctx = gsap.context(() => {
-    syncCoins(props.craving.coinCount)
-    syncTierAura(props.craving.budgetTier)
-  }, displayRootRef.value)
+  palette = readThemePalette()
+  ctx = gsap.context(() => {}, displayRootRef.value)
+  syncCoins(props.craving.coinCount)
+  syncTierAura(props.craving.budgetTier)
 
   syncCanvasSize()
   if (typeof ResizeObserver !== 'undefined' && waveBoxRef.value) {

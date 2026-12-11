@@ -55,20 +55,24 @@ function measureBounds() {
 function syncThumbToValue(val, animate = false) {
   if (!thumbRef.value || isDragging) return
   const targetX = (clamp(val) / 100) * maxX
-  if (animate) {
-    gsap.to(thumbRef.value, {
-      x: targetX,
-      duration: 0.24,
-      ease: 'back.out(1.6)',
-      overwrite: 'auto',
-      onUpdate: () => {
-        if (draggableInstance) draggableInstance.update()
-      },
-    })
-  } else {
-    gsap.set(thumbRef.value, { x: targetX })
-    if (draggableInstance) draggableInstance.update()
+  const run = () => {
+    if (animate) {
+      gsap.to(thumbRef.value, {
+        x: targetX,
+        duration: 0.24,
+        ease: 'back.out(1.6)',
+        overwrite: 'auto',
+        onUpdate: () => {
+          if (draggableInstance) draggableInstance.update()
+        },
+      })
+    } else {
+      gsap.set(thumbRef.value, { x: targetX })
+      if (draggableInstance) draggableInstance.update()
+    }
   }
+  if (ctx) ctx.add(run)
+  else run()
 }
 
 const activePresetIndex = computed(() => {

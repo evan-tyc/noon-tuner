@@ -148,7 +148,6 @@ function handleBudgetTierChange(tier) {
         <FlavorDisplayWindow
           :inertia="params.inertia"
           :lipid="params.lipid"
-          :budget="params.budget"
           :craving="craving"
           :is-crystallizing="isServing"
           @budget-tier-change="handleBudgetTierChange"
