@@ -107,16 +107,10 @@ npm run build
 
 ## GitHub Pages 部署與線上展示
 
-本專案已於 `vite.config.js` 設定 `base: './'` 並備妥 `.github/workflows/deploy.yml`：
+- **線上展示網址**：https://evan-tyc.github.io/noon-tuner/
+- **專案倉庫網址**：https://github.com/evan-tyc/noon-tuner
 
-1. 在 GitHub 建立名為 `noon-tuner` 的 **Public** 公開倉庫（免費帳號之私人倉庫無法啟用 GitHub Pages）。
-2. 執行以下指令推送至 `main` 分支：
-   ```bash
-   git remote add origin <你的-GitHub-倉庫網址>
-   git push -u origin main
-   ```
-3. 進入 GitHub 倉庫的 **Settings → Pages → Build and deployment**，將 **Source** 切換為 **GitHub Actions**，等待工作流程完成即可取得線上展示網址。
-- 線上展示網址：`https://<你的-GitHub-帳號>.github.io/noon-tuner/`（完成推送與啟用 Pages 後即可訪問）。
+本專案透過 `.github/workflows/deploy.yml` 自動於每次推送至 `main` 分支時建置 `dist/` 並部署至 GitHub Pages（`vite.config.js` 設定 `base: './'` 相容子路徑）。
 
 ---
 
