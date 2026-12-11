@@ -344,3 +344,60 @@ export function crystallizeMeal(params, lastMealId = null) {
 
   return candidates[0].meal
 }
+
+/**
+ * 將三維度滑軌數值轉換為即時食慾線索與語意設計變數名稱（不寫死任何色碼）
+ */
+export function analyzeCraving({ inertia, lipid, budget }) {
+  let moodKey = 'bento'
+  let moodBadge = '經典台灣飽足感'
+  let accentToken = '--accent-warm'
+  let badgeTextToken = '--surface-display'
+
+  if (lipid <= 35) {
+    moodKey = 'healthy'
+    moodBadge = '清爽無負擔'
+    accentToken = '--accent-fresh'
+    badgeTextToken = '--ink-on-accent'
+  } else if (lipid >= 70) {
+    moodKey = 'burger'
+    moodBadge = '熱量多巴胺爆擊'
+    accentToken = '--accent-primary'
+    badgeTextToken = '--ink-on-accent'
+  } else if (inertia <= 42) {
+    moodKey = 'ramen'
+    moodBadge = '散步探店熱湯系'
+    accentToken = '--accent-warm'
+    badgeTextToken = '--surface-display'
+  }
+
+  const distText =
+    inertia <= 33
+      ? '願意散步挖寶'
+      : inertia <= 66
+        ? '公司周邊速戰速決'
+        : '足不出戶樓下或外送'
+
+  const flavorText =
+    lipid <= 33
+      ? '低油清爽不罪惡'
+      : lipid <= 66
+        ? '有菜有肉剛剛好'
+        : '酥脆濃郁重口味'
+
+  const budgetHint =
+    budget <= 33
+      ? 'NT$ 65–110'
+      : budget <= 66
+        ? 'NT$ 110–200'
+        : 'NT$ 210–380'
+
+  return {
+    moodKey,
+    moodBadge,
+    accentToken,
+    badgeTextToken,
+    budgetHint,
+    sensoryClue: `${flavorText} · ${distText}`,
+  }
+}

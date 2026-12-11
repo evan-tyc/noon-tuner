@@ -1,17 +1,14 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref } from 'vue'
 import gsap from 'gsap'
-import BrassKnob from './components/BrassKnob.vue'
-import OscilloscopePanel from './components/OscilloscopePanel.vue'
+import FlavorDisplayWindow from './components/FlavorDisplayWindow.vue'
+import TactileSlider from './components/TactileSlider.vue'
 import CrystalReportModal from './components/CrystalReportModal.vue'
-import { computeResonance, crystallizeMeal } from './data/meals.js'
+import { INITIAL_PARAMS, SLIDER_CONFIGS } from './data/labConfig.js'
+import { analyzeCraving, crystallizeMeal } from './data/meals.js'
 import { useLabAudio } from './composables/useLabAudio.js'
 
-const params = reactive({
-  inertia: 50,
-  lipid: 50,
-  budget: 50,
-})
+const params = reactive({ ...INITIAL_PARAMS })
 
 const chassisRef = ref(null)
 const flashRef = ref(null)
@@ -19,33 +16,31 @@ const isCrystallizing = ref(false)
 const currentMeal = ref(null)
 const showReport = ref(false)
 
-let crystallizeTimeline = null
+let serveTimeline = null
 
 const { isMuted, toggleMute, playKnobClick, playCrystallizeSound } = useLabAudio()
-const resonance = computed(() => computeResonance(params))
+const craving = computed(() => analyzeCraving(params))
 
-function resetKnobs() {
+function resetAll() {
   if (isCrystallizing.value) return
-  params.inertia = 50
-  params.lipid = 50
-  params.budget = 50
+  Object.assign(params, INITIAL_PARAMS)
   currentMeal.value = null
   showReport.value = false
   playKnobClick()
 }
 
-function triggerCrystallize() {
+function triggerServe() {
   if (isCrystallizing.value) return
 
   isCrystallizing.value = true
   showReport.value = false
   playCrystallizeSound()
 
-  if (crystallizeTimeline) {
-    crystallizeTimeline.kill()
+  if (serveTimeline) {
+    serveTimeline.kill()
   }
 
-  crystallizeTimeline = gsap.timeline({
+  serveTimeline = gsap.timeline({
     onComplete: () => {
       currentMeal.value = crystallizeMeal(params, currentMeal.value?.id || null)
       isCrystallizing.value = false
@@ -54,7 +49,7 @@ function triggerCrystallize() {
   })
 
   if (chassisRef.value) {
-    crystallizeTimeline.to(chassisRef.value, {
+    serveTimeline.to(chassisRef.value, {
       x: 3,
       y: -2,
       duration: 0.055,
@@ -66,11 +61,11 @@ function triggerCrystallize() {
   }
 
   if (flashRef.value) {
-    crystallizeTimeline.fromTo(
+    serveTimeline.fromTo(
       flashRef.value,
       { opacity: 0 },
-      { opacity: 0.42, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' },
-      0.42
+      { opacity: 0.25, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' },
+      0.4
     )
   }
 }
@@ -85,136 +80,132 @@ function handleCloseReport() {
 }
 
 onUnmounted(() => {
-  if (crystallizeTimeline) {
-    crystallizeTimeline.kill()
-    crystallizeTimeline = null
+  if (serveTimeline) {
+    serveTimeline.kill()
+    serveTimeline = null
   }
 })
 </script>
 
 <template>
-  <main class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[var(--lab-chassis)]">
+  <main
+    class="desk-surface min-h-[100dvh] w-full overflow-x-hidden flex flex-col sm:items-center sm:justify-center sm:p-6"
+  >
+    <!-- 實體午餐調理機：手機版滿版 100dvh 掌機，桌面版居中帶胡桃木護條 -->
     <section
       ref="chassisRef"
-      class="relative w-full max-w-4xl overflow-hidden rounded-2xl border-2 border-[var(--lab-brass)] bg-[var(--lab-panel)] p-5 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+      class="relative flex-1 sm:flex-initial min-h-[100dvh] sm:min-h-0 w-full max-w-3xl flex flex-col sm:flex-row overflow-hidden rounded-none sm:rounded-2xl border-0 sm:border-2 border-[var(--border-hardware)] bg-[var(--surface-chassis)] sm:shadow-[0_22px_50px_rgba(68,45,24,0.22)]"
     >
-      <!-- 充能釋放閃光層 -->
+      <!-- 出餐暖色充能閃光層 -->
       <div
         ref="flashRef"
-        class="pointer-events-none absolute inset-0 z-20 bg-[var(--lab-phosphor)] opacity-0"
+        class="pointer-events-none absolute inset-0 z-20 bg-[var(--accent-warm)] opacity-0"
       ></div>
 
-      <!-- 四角裝飾螺絲 -->
-      <span
-        class="pointer-events-none absolute left-3 top-3 h-3 w-3 rounded-full border border-[#5d4415] bg-[var(--lab-brass)]/75"
-      ></span>
-      <span
-        class="pointer-events-none absolute right-3 top-3 h-3 w-3 rounded-full border border-[#5d4415] bg-[var(--lab-brass)]/75"
-      ></span>
-      <span
-        class="pointer-events-none absolute left-3 bottom-3 h-3 w-3 rounded-full border border-[#5d4415] bg-[var(--lab-brass)]/75"
-      ></span>
-      <span
-        class="pointer-events-none absolute right-3 bottom-3 h-3 w-3 rounded-full border border-[#5d4415] bg-[var(--lab-brass)]/75"
-      ></span>
+      <!-- 左側胡桃木護條（桌面顯示） -->
+      <div class="wood-strip hidden w-4 shrink-0 border-r border-[var(--wood-dark)] sm:block"></div>
 
-      <!-- 頂部機型銘牌與控制撥桿 -->
-      <header
-        class="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--lab-brass)]/35 pb-4"
+      <!-- 主面板 -->
+      <div
+        class="relative z-10 flex-1 flex flex-col justify-between gap-2.5 sm:gap-5 px-3.5 pt-3 safe-bottom sm:p-6"
       >
-        <div>
-          <p class="font-mono-tech text-xs tracking-widest text-[var(--lab-brass-bright)] uppercase">
-            MNL-04 // MAD NUTRITION LAB
-          </p>
-          <h1 class="font-display mt-0.5 text-2xl sm:text-3xl font-bold tracking-wide text-[#f2f0e6]">
-            瘋狂營養化學室
-          </h1>
-        </div>
+        <!-- 頂部：3 秒破題抬頭＋控制小按鍵 -->
+        <header
+          class="flex items-start justify-between gap-3 border-b-2 border-[var(--border-subtle)] pb-2.5 sm:pb-4"
+        >
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="inline-block rounded bg-[var(--accent-primary)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--ink-on-accent)]"
+              >
+                今日午餐調理機
+              </span>
+              <span
+                class="hidden sm:inline-block font-mono-tech text-xs font-semibold tracking-wide text-[var(--ink-muted)]"
+              >
+                LUNCH ALCHEMY UNIT
+              </span>
+            </div>
+            <h1 class="font-display text-xl sm:text-3xl font-black tracking-tight text-[var(--ink-primary)]">
+              瘋狂營養化學室
+            </h1>
+            <p class="text-xs sm:text-sm font-medium text-[var(--ink-secondary)]">
+              點選或拉動此刻的飢餓狀態，一鍵決定中午吃什麼。
+            </p>
+          </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            :disabled="isCrystallizing"
-            class="cursor-pointer rounded-lg border border-[var(--lab-brass)]/45 bg-black/30 px-3 py-1.5 font-mono-tech text-xs text-[#d6ded1] hover:border-[var(--lab-brass-bright)] hover:text-white disabled:opacity-50 transition-colors"
-            @click="resetKnobs"
-          >
-            重置反應槽
-          </button>
+          <div class="flex shrink-0 flex-col items-end gap-2">
+            <!-- 喇叭點陣孔（桌面顯示） -->
+            <div
+              class="speaker-grille hidden sm:block h-10 w-24 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-track-well)]"
+            ></div>
 
-          <button
-            type="button"
-            class="cursor-pointer rounded-lg border border-[var(--lab-brass)]/45 bg-black/30 px-3 py-1.5 font-mono-tech text-xs transition-colors"
-            :class="isMuted ? 'text-[#98a496]' : 'text-[var(--lab-phosphor)] border-[var(--lab-phosphor)]/40'"
-            @click="toggleMute"
-          >
-            {{ isMuted ? '音效：靜音中' : '音效：開啟' }}
-          </button>
-        </div>
-      </header>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                :disabled="isCrystallizing"
+                class="cursor-pointer rounded-md border-2 border-[var(--border-hardware)] bg-[var(--surface-desk)] px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-bold text-[var(--ink-primary)] shadow-[0_2px_0_var(--border-hardware)] active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+                @click="resetAll"
+              >
+                重設
+              </button>
+              <button
+                type="button"
+                class="cursor-pointer rounded-md border-2 border-[var(--border-hardware)] px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-bold shadow-[0_2px_0_var(--border-hardware)] active:translate-y-0.5 active:shadow-none"
+                :style="{
+                  backgroundColor: isMuted ? 'var(--surface-plate)' : 'var(--border-hardware)',
+                  color: isMuted ? 'var(--ink-muted)' : 'var(--ink-on-dark)',
+                }"
+                @click="toggleMute"
+              >
+                {{ isMuted ? '靜音中' : '音效開' }}
+              </button>
+            </div>
+          </div>
+        </header>
 
-      <!-- 示波器與總共振指針區 -->
-      <div class="relative z-10 mt-5">
-        <OscilloscopePanel
+        <!-- 黑底風味顯示窗 -->
+        <FlavorDisplayWindow
           :inertia="params.inertia"
           :lipid="params.lipid"
           :budget="params.budget"
-          :resonance="resonance"
+          :craving="craving"
           :is-crystallizing="isCrystallizing"
         />
+
+        <!-- 三條實體機械滑軌（由設定檔動態生成） -->
+        <div class="flex flex-col gap-2 sm:gap-3.5">
+          <TactileSlider
+            v-for="cfg in SLIDER_CONFIGS"
+            :key="cfg.key"
+            v-model="params[cfg.key]"
+            :config="cfg"
+            @tick="playKnobClick"
+          />
+        </div>
+
+        <!-- 底部鮮橘實體出餐主鍵 -->
+        <div class="pt-0.5 sm:pt-1 flex justify-center">
+          <button
+            type="button"
+            :disabled="isCrystallizing"
+            class="cursor-pointer w-full sm:w-auto sm:min-w-[300px] rounded-xl border-2 border-[var(--border-hardware)] bg-[var(--accent-primary)] px-6 py-3 sm:py-3.5 font-display text-base sm:text-lg font-black tracking-wider text-[var(--ink-on-accent)] shadow-[0_5px_0_var(--border-hardware)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_var(--border-hardware)] disabled:cursor-wait disabled:opacity-80"
+            @click="triggerServe"
+          >
+            {{ isCrystallizing ? '熱騰騰出餐中...' : '調好了，按下出餐！' }}
+          </button>
+        </div>
       </div>
 
-      <!-- 三顆黃銅旋鈕調配區 -->
-      <div class="relative z-10 mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <BrassKnob
-          v-model="params.inertia"
-          code="DIAL-A // INERTIA"
-          label="移動惰性"
-          low-label="勤勞探險"
-          mid-label="日常散步"
-          high-label="足不出戶"
-          @tick="playKnobClick"
-        />
-        <BrassKnob
-          v-model="params.lipid"
-          code="DIAL-B // LIPID"
-          label="罪惡油脂"
-          low-label="贖罪清淡"
-          mid-label="日常均衡"
-          high-label="爆卡放縱"
-          @tick="playKnobClick"
-        />
-        <BrassKnob
-          v-model="params.budget"
-          code="DIAL-C // BUDGET"
-          label="月底荷包"
-          low-label="銅板求生"
-          mid-label="合理區間"
-          high-label="剛發薪水"
-          @tick="playKnobClick"
-        />
-      </div>
-
-      <!-- 底部結晶釋放按鈕 -->
-      <div class="relative z-10 mt-6 flex flex-col items-center gap-2">
-        <button
-          type="button"
-          :disabled="isCrystallizing"
-          class="cursor-pointer w-full sm:w-auto min-w-[260px] rounded-xl border-2 border-[var(--lab-brass-bright)] bg-gradient-to-b from-[#d8ad4d] to-[#9a7122] px-8 py-3.5 font-display text-lg font-bold tracking-wider text-[#141916] shadow-[0_8px_24px_rgba(200,155,60,0.35)] hover:brightness-110 active:translate-y-0.5 disabled:cursor-wait disabled:opacity-75 transition-all"
-          @click="triggerCrystallize"
-        >
-          {{ isCrystallizing ? '正在加壓結晶中...' : '啟動結晶釋放' }}
-        </button>
-        <p class="font-mono-tech text-[11px] text-[#9aa797]">
-          轉動或滾輪調整三項生理指標，隨時可啟動午餐結晶
-        </p>
-      </div>
+      <!-- 右側胡桃木護條（桌面顯示） -->
+      <div class="wood-strip hidden w-4 shrink-0 border-l border-[var(--wood-dark)] sm:block"></div>
     </section>
 
     <CrystalReportModal
       v-if="showReport"
       :meal="currentMeal"
       :params="params"
-      :resonance-value="resonance.value"
+      :craving="craving"
       @close="handleCloseReport"
       @retry="handleRetrySameFormula"
     />
