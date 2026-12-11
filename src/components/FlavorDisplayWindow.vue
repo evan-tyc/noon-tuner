@@ -372,17 +372,17 @@ onUnmounted(() => {
     <div class="flex items-center gap-3 sm:grid sm:grid-cols-12 sm:gap-4">
       <!-- 左側 6 層 MorphSVG 食物即時漸變區 -->
       <div
-        class="shrink-0 w-24 h-20 sm:w-full sm:h-36 sm:col-span-5 flex items-center justify-center rounded-lg border border-white/10 bg-[var(--surface-display-inner)] p-1.5 sm:p-3"
+        class="shrink-0 w-20 h-20 sm:w-full sm:h-36 sm:col-span-5 flex items-center justify-center rounded-lg border border-white/10 bg-[var(--surface-display-inner)] p-1 sm:p-3"
       >
         <FoodIllustration :lipid="lipid" :budget-tier="craving.budgetTier" />
       </div>
 
       <!-- 右側 組合標籤、荷包跳錶銅板列、暖色風味波與跳字線索 -->
       <div class="min-w-0 flex-1 sm:col-span-7 flex flex-col justify-between gap-1.5 sm:gap-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center justify-between gap-1 sm:gap-1.5">
           <span
             ref="badgeRef"
-            class="rounded px-2 py-0.5 text-xs font-bold tracking-wide"
+            class="truncate rounded px-1.5 py-0.5 sm:px-2 text-xs font-bold tracking-tight sm:tracking-wide"
             :style="{
               backgroundColor: `var(${craving.accentToken})`,
               color: `var(${craving.badgeTextToken})`,
@@ -392,11 +392,11 @@ onUnmounted(() => {
           </span>
 
           <!-- 03 荷包防線專屬：跳錶計價器 ＋ 彈性銅板疊疊樂 ＋ 月底警報 -->
-          <div class="flex items-center gap-1 sm:gap-1.5">
+          <div class="flex shrink-0 items-center gap-1 sm:gap-1.5 whitespace-nowrap">
             <span
               v-if="craving.budgetTier === 'broke'"
               ref="alertRef"
-              class="rounded bg-[var(--accent-primary)] px-1.5 py-0.5 text-xs font-bold text-[var(--ink-on-accent)]"
+              class="rounded bg-[var(--accent-primary)] px-1 sm:px-1.5 py-0.5 text-xs font-bold text-[var(--ink-on-accent)]"
             >
               月底警報
             </span>
