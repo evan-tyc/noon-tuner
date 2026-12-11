@@ -1,8 +1,11 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onUnmounted, reactive, ref } from 'vue'
+import gsap from 'gsap'
 import BrassKnob from './components/BrassKnob.vue'
 import OscilloscopePanel from './components/OscilloscopePanel.vue'
+import CrystalReportModal from './components/CrystalReportModal.vue'
 import { computeResonance, crystallizeMeal } from './data/meals.js'
+import { useLabAudio } from './composables/useLabAudio.js'
 
 const params = reactive({
   inertia: 50,
@@ -10,29 +13,97 @@ const params = reactive({
   budget: 50,
 })
 
-const isMuted = ref(false)
+const chassisRef = ref(null)
+const flashRef = ref(null)
 const isCrystallizing = ref(false)
 const currentMeal = ref(null)
+const showReport = ref(false)
 
+let crystallizeTimeline = null
+
+const { isMuted, toggleMute, playKnobClick, playCrystallizeSound } = useLabAudio()
 const resonance = computed(() => computeResonance(params))
 
 function resetKnobs() {
+  if (isCrystallizing.value) return
   params.inertia = 50
   params.lipid = 50
   params.budget = 50
   currentMeal.value = null
+  showReport.value = false
+  playKnobClick()
 }
 
-function handlePreviewCrystallize() {
+function triggerCrystallize() {
+  if (isCrystallizing.value) return
+
+  isCrystallizing.value = true
+  showReport.value = false
+  playCrystallizeSound()
+
+  if (crystallizeTimeline) {
+    crystallizeTimeline.kill()
+  }
+
+  crystallizeTimeline = gsap.timeline({
+    onComplete: () => {
+      currentMeal.value = crystallizeMeal(params, currentMeal.value?.id || null)
+      isCrystallizing.value = false
+      showReport.value = true
+    },
+  })
+
+  if (chassisRef.value) {
+    crystallizeTimeline.to(chassisRef.value, {
+      x: 3,
+      y: -2,
+      duration: 0.055,
+      repeat: 7,
+      yoyo: true,
+      ease: 'power1.inOut',
+      clearProps: 'x,y',
+    })
+  }
+
+  if (flashRef.value) {
+    crystallizeTimeline.fromTo(
+      flashRef.value,
+      { opacity: 0 },
+      { opacity: 0.42, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' },
+      0.42
+    )
+  }
+}
+
+function handleRetrySameFormula() {
+  playCrystallizeSound()
   currentMeal.value = crystallizeMeal(params, currentMeal.value?.id || null)
 }
+
+function handleCloseReport() {
+  showReport.value = false
+}
+
+onUnmounted(() => {
+  if (crystallizeTimeline) {
+    crystallizeTimeline.kill()
+    crystallizeTimeline = null
+  }
+})
 </script>
 
 <template>
   <main class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[var(--lab-chassis)]">
     <section
-      class="relative w-full max-w-4xl rounded-2xl border-2 border-[var(--lab-brass)] bg-[var(--lab-panel)] p-5 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+      ref="chassisRef"
+      class="relative w-full max-w-4xl overflow-hidden rounded-2xl border-2 border-[var(--lab-brass)] bg-[var(--lab-panel)] p-5 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
     >
+      <!-- 充能釋放閃光層 -->
+      <div
+        ref="flashRef"
+        class="pointer-events-none absolute inset-0 z-20 bg-[var(--lab-phosphor)] opacity-0"
+      ></div>
+
       <!-- 四角裝飾螺絲 -->
       <span
         class="pointer-events-none absolute left-3 top-3 h-3 w-3 rounded-full border border-[#5d4415] bg-[var(--lab-brass)]/75"
@@ -49,7 +120,7 @@ function handlePreviewCrystallize() {
 
       <!-- 頂部機型銘牌與控制撥桿 -->
       <header
-        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--lab-brass)]/35 pb-4"
+        class="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--lab-brass)]/35 pb-4"
       >
         <div>
           <p class="font-mono-tech text-xs tracking-widest text-[var(--lab-brass-bright)] uppercase">
@@ -63,7 +134,8 @@ function handlePreviewCrystallize() {
         <div class="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            class="cursor-pointer rounded-lg border border-[var(--lab-brass)]/45 bg-black/30 px-3 py-1.5 font-mono-tech text-xs text-[#d6ded1] hover:border-[var(--lab-brass-bright)] hover:text-white transition-colors"
+            :disabled="isCrystallizing"
+            class="cursor-pointer rounded-lg border border-[var(--lab-brass)]/45 bg-black/30 px-3 py-1.5 font-mono-tech text-xs text-[#d6ded1] hover:border-[var(--lab-brass-bright)] hover:text-white disabled:opacity-50 transition-colors"
             @click="resetKnobs"
           >
             重置反應槽
@@ -73,15 +145,15 @@ function handlePreviewCrystallize() {
             type="button"
             class="cursor-pointer rounded-lg border border-[var(--lab-brass)]/45 bg-black/30 px-3 py-1.5 font-mono-tech text-xs transition-colors"
             :class="isMuted ? 'text-[#98a496]' : 'text-[var(--lab-phosphor)] border-[var(--lab-phosphor)]/40'"
-            @click="isMuted = !isMuted"
+            @click="toggleMute"
           >
-            {{ isMuted ? '音效：靜音中' : '音效：待命' }}
+            {{ isMuted ? '音效：靜音中' : '音效：開啟' }}
           </button>
         </div>
       </header>
 
       <!-- 示波器與總共振指針區 -->
-      <div class="mt-5">
+      <div class="relative z-10 mt-5">
         <OscilloscopePanel
           :inertia="params.inertia"
           :lipid="params.lipid"
@@ -92,7 +164,7 @@ function handlePreviewCrystallize() {
       </div>
 
       <!-- 三顆黃銅旋鈕調配區 -->
-      <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="relative z-10 mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <BrassKnob
           v-model="params.inertia"
           code="DIAL-A // INERTIA"
@@ -100,6 +172,7 @@ function handlePreviewCrystallize() {
           low-label="勤勞探險"
           mid-label="日常散步"
           high-label="足不出戶"
+          @tick="playKnobClick"
         />
         <BrassKnob
           v-model="params.lipid"
@@ -108,6 +181,7 @@ function handlePreviewCrystallize() {
           low-label="贖罪清淡"
           mid-label="日常均衡"
           high-label="爆卡放縱"
+          @tick="playKnobClick"
         />
         <BrassKnob
           v-model="params.budget"
@@ -116,38 +190,33 @@ function handlePreviewCrystallize() {
           low-label="銅板求生"
           mid-label="合理區間"
           high-label="剛發薪水"
+          @tick="playKnobClick"
         />
       </div>
 
       <!-- 底部結晶釋放按鈕 -->
-      <div class="mt-6 flex flex-col items-center gap-3">
+      <div class="relative z-10 mt-6 flex flex-col items-center gap-2">
         <button
           type="button"
-          class="cursor-pointer w-full sm:w-auto min-w-[260px] rounded-xl border-2 border-[var(--lab-brass-bright)] bg-gradient-to-b from-[#d8ad4d] to-[#9a7122] px-8 py-3.5 font-display text-lg font-bold tracking-wider text-[#141916] shadow-[0_8px_24px_rgba(200,155,60,0.35)] hover:brightness-110 active:translate-y-0.5 transition-all"
-          @click="handlePreviewCrystallize"
+          :disabled="isCrystallizing"
+          class="cursor-pointer w-full sm:w-auto min-w-[260px] rounded-xl border-2 border-[var(--lab-brass-bright)] bg-gradient-to-b from-[#d8ad4d] to-[#9a7122] px-8 py-3.5 font-display text-lg font-bold tracking-wider text-[#141916] shadow-[0_8px_24px_rgba(200,155,60,0.35)] hover:brightness-110 active:translate-y-0.5 disabled:cursor-wait disabled:opacity-75 transition-all"
+          @click="triggerCrystallize"
         >
-          啟動結晶釋放
+          {{ isCrystallizing ? '正在加壓結晶中...' : '啟動結晶釋放' }}
         </button>
-
-        <!-- 階段 2 結果即時預覽區（階段 3 將替換為感熱紙報告單） -->
-        <div
-          v-if="currentMeal"
-          class="w-full rounded-xl border border-[var(--lab-phosphor)]/40 bg-black/40 p-4 text-sm text-[#e6eadf]"
-        >
-          <p class="font-mono-tech text-xs text-[var(--lab-phosphor)]">
-            CRYSTAL SAMPLE // {{ currentMeal.id.toUpperCase() }} ({{ currentMeal.priceLabel }})
-          </p>
-          <p class="font-display mt-1 text-lg font-bold text-[#f2f0e6]">
-            {{ currentMeal.name }}
-          </p>
-          <p class="mt-1 text-xs leading-relaxed text-[#cfd6c9]">
-            {{ currentMeal.comment }}
-          </p>
-          <p class="mt-1.5 font-mono-tech text-xs text-[var(--lab-amber)]">
-            嗜睡風險：{{ currentMeal.sleepRisk }}
-          </p>
-        </div>
+        <p class="font-mono-tech text-[11px] text-[#9aa797]">
+          轉動或滾輪調整三項生理指標，隨時可啟動午餐結晶
+        </p>
       </div>
     </section>
+
+    <CrystalReportModal
+      v-if="showReport"
+      :meal="currentMeal"
+      :params="params"
+      :resonance-value="resonance.value"
+      @close="handleCloseReport"
+      @retry="handleRetrySameFormula"
+    />
   </main>
 </template>
