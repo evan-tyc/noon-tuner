@@ -1,6 +1,6 @@
 export const INITIAL_PARAMS = {
   inertia: 50,
-  lipid: 50,
+  lipid: 66,
   budget: 50,
 }
 
