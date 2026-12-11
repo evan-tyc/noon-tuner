@@ -31,6 +31,19 @@ const stage = ref('peek')
 let peekCtx = null
 let ticketCtx = null
 let isFlingingOut = false
+let backdropPointerDown = false
+
+function onBackdropPointerDown(event) {
+  backdropPointerDown = event.target === event.currentTarget
+}
+
+function onBackdropClick(event) {
+  const shouldClose = backdropPointerDown && event.target === event.currentTarget
+  backdropPointerDown = false
+  if (shouldClose) {
+    emit('close')
+  }
+}
 
 const googleMapsUrl = computed(() => {
   if (!props.meal?.mapQuery) return 'https://www.google.com/maps'
@@ -60,6 +73,8 @@ async function setupPeekInteraction() {
   await nextTick()
   if (!peekRef.value) return
 
+  let peekTriggered = false
+
   peekCtx = gsap.context(() => {
     gsap.fromTo(
       peekRef.value,
@@ -70,21 +85,34 @@ async function setupPeekInteraction() {
     Draggable.create(peekRef.value, {
       type: 'y',
       bounds: { minY: 0, maxY: 96 },
+      minimumMovement: 6,
       edgeResistance: 0.75,
       allowNativeTouchScrolling: false,
+      onClick() {
+        if (peekTriggered || stage.value !== 'peek') return
+        peekTriggered = true
+        requestAnimationFrame(() => revealTicket())
+      },
       onDrag() {
-        if (this.y >= 42) {
+        if (!peekTriggered && this.y >= 42) {
+          peekTriggered = true
           this.endDrag()
-          revealTicket()
+          requestAnimationFrame(() => revealTicket())
         }
       },
       onDragEnd() {
-        if (stage.value === 'peek') {
-          if (this.y >= 42) {
-            revealTicket()
-          } else {
-            gsap.to(peekRef.value, { y: 0, duration: 0.28, ease: 'elastic.out(1, 0.6)' })
-          }
+        if (peekTriggered || stage.value !== 'peek') return
+        if (this.y >= 42) {
+          peekTriggered = true
+          requestAnimationFrame(() => revealTicket())
+        } else {
+          gsap.to(peekRef.value, {
+            x: 0,
+            y: 0,
+            duration: 0.28,
+            ease: 'elastic.out(1, 0.6)',
+            overwrite: 'auto',
+          })
         }
       },
     })
@@ -213,7 +241,8 @@ onUnmounted(() => {
     role="dialog"
     aria-modal="true"
     aria-label="今日午餐出單小票"
-    @click.self="emit('close')"
+    @pointerdown="onBackdropPointerDown"
+    @click="onBackdropClick"
   >
     <!-- 第一段：出紙口半截小票待機（輕拉 42px 或直接點一下立即出票） -->
     <div v-if="stage === 'peek'" class="relative flex w-full max-w-sm flex-col items-center">
@@ -227,7 +256,6 @@ onUnmounted(() => {
         role="button"
         tabindex="0"
         class="-mt-2 w-72 cursor-grab active:cursor-grabbing touch-none select-none focus:outline-none"
-        @click="revealTicket"
         @keydown="onPeekKeyDown"
       >
         <div class="bg-[var(--surface-receipt)] px-5 pb-4 pt-6 text-center text-[var(--ink-primary)] shadow-2xl border-x border-[var(--border-subtle)]">
