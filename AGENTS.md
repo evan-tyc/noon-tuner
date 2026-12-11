@@ -15,6 +15,9 @@
 
 ```text
 .
+├── .agents/skills/lunch-reagent-curator/
+│   ├── SKILL.md                  # 午餐配方師 Skill 定義與校準規範
+│   └── scripts/validate-meals.mjs# 餐點圖鑑結構與分佈自動驗證腳本
 ├── .github/workflows/deploy.yml  # GitHub Pages 自動建置與部署流程
 ├── index.html                    # 頁面入口與字型載入
 ├── package.json                  # 套件與腳本定義
